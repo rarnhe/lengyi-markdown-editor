@@ -45,7 +45,7 @@ function harness(value = 'alpha\nbravo\ncharlie') {
     autoSave:()=>counters.save++,
     scheduleEditorPreview:()=>counters.preview++
   });
-  vm.runInContext(code[1]+'\nthis.api={columnCoordinates,columnOffset,columnBounds,setColumnMode,replaceColumnSelection,columnSelectionText,handleColumnKeydown,handleColumnPaste,handleColumnCopy,handleColumnMouseDown,handleColumnMouseMove,handleColumnBeforeInput,columnPointFromMouse};',ctx);
+  vm.runInContext(code[1]+'\nthis.api={columnCoordinates,columnOffset,columnBounds,setColumnMode,replaceColumnSelection,columnSelectionText,handleColumnKeydown,handleColumnPaste,handleColumnCopy,handleColumnMouseUp,handleColumnMouseDown,handleColumnMouseMove,handleColumnBeforeInput,columnPointFromMouse};',ctx);
   return {api:ctx.api,ctx,editor,pane,overlay,status,counters};
 }
 
@@ -59,12 +59,10 @@ function key(api,key,other={}) {
 }
 
 test('Alt+Shift toggles visible column mode; Esc returns to ordinary editing',()=>{
-  const {api,pane,status}=harness();
+  const {api,pane}=harness();
   assert.equal(key(api,'Shift',{altKey:true,shiftKey:true}).hit,true);
-  assert.equal(status.hidden,false);
   assert.equal(pane.mode,true);
   assert.equal(key(api,'Escape').hit,true);
-  assert.equal(status.hidden,true);
   assert.equal(pane.mode,false);
 });
 
@@ -102,8 +100,9 @@ test('click-drag coordinates respect scrolling, font padding and line height',()
   const {api,editor}=harness('abcdef\nghijkl\nmnopqr');
   api.setColumnMode(true);
   editor.scrollTop=20;editor.scrollLeft=8;
-  api.handleColumnMouseDown({button:0,clientX:74,clientY:112,preventDefault(){}});
-  api.handleColumnMouseMove({clientX:90,clientY:134});
+  api.handleColumnMouseDown({button:0,clientX:74,clientY:112});
+  api.handleColumnMouseMove({clientX:90,clientY:134,preventDefault(){}});
+  api.handleColumnMouseUp();
   assert.equal(api.columnSelectionText(),'jk\npq');
 });
 
@@ -153,4 +152,43 @@ test('column insertText uses beforeinput; normal editor input remains available 
   prevented=false;
   api.handleColumnBeforeInput({inputType:'insertText',data:'B',preventDefault(){prevented=true;}});
   assert.equal(prevented,false);
+});
+
+
+test('typing one printable key inserts the same character on every selected row',()=>{
+  const {api,editor,counters}=harness('abcd\nwxyz\n1234');
+  api.setColumnMode(true);
+  key(api,'ArrowRight');key(api,'ArrowRight');
+  key(api,'ArrowDown');key(api,'ArrowDown');
+  const result=key(api,'Q');
+  assert.equal(result.hit,true);
+  assert.equal(result.prevented,true);
+  assert.equal(editor.value,'abQd\nwxQz\n12Q4');
+  assert.equal(counters.push,1);
+  assert.equal(counters.save,1);
+});
+
+test('one-line paste repeats across the entire selected rectangle',()=>{
+  const {api,editor}=harness('abcd\nwxyz\n1234');
+  api.setColumnMode(true);
+  key(api,'ArrowRight');key(api,'ArrowRight');
+  key(api,'ArrowDown');key(api,'ArrowDown');
+  let prevented=false;
+  api.handleColumnPaste({clipboardData:{getData(){return 'XY';}},preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.equal(editor.value,'XYcd\nXYyz\nXY34');
+});
+
+test('plain click in the editor exits column mode and leaves normal caret placement to browser',()=>{
+  const {api,pane}=harness();
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:90,clientY:130});
+  api.handleColumnMouseUp();
+  assert.equal(pane.mode,false);
+});
+
+test('column mode does not override textarea typography or show a mode badge',()=>{
+  assert.doesNotMatch(html,/#column-status|id="column-status"/);
+  assert.doesNotMatch(html, /\.editor-pane\.column-mode\s+#editor/);
+  assert.match(html,/\.editor-pane\.column-mode\s+#column-selection-overlay/);
 });
