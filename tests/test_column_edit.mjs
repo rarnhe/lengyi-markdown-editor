@@ -100,7 +100,7 @@ test('click-drag coordinates respect scrolling, font padding and line height',()
   const {api,editor}=harness('abcdef\nghijkl\nmnopqr');
   api.setColumnMode(true);
   editor.scrollTop=20;editor.scrollLeft=8;
-  api.handleColumnMouseDown({button:0,clientX:74,clientY:112});
+  api.handleColumnMouseDown({button:0,clientX:74,clientY:112,preventDefault(){}});
   api.handleColumnMouseMove({clientX:90,clientY:134,preventDefault(){}});
   api.handleColumnMouseUp();
   assert.equal(api.columnSelectionText(),'jk\npq');
@@ -179,16 +179,38 @@ test('one-line paste repeats across the entire selected rectangle',()=>{
   assert.equal(editor.value,'XYcd\nXYyz\nXY34');
 });
 
-test('plain click in the editor exits column mode and leaves normal caret placement to browser',()=>{
-  const {api,pane}=harness();
+test('plain click exits column mode and restores a collapsed caret',()=>{
+  const {api,pane,editor}=harness();
   api.setColumnMode(true);
-  api.handleColumnMouseDown({button:0,clientX:90,clientY:130});
+  api.handleColumnMouseDown({button:0,clientX:90,clientY:130,preventDefault(){}});
   api.handleColumnMouseUp();
   assert.equal(pane.mode,false);
+  assert.equal(editor.selectionStart,10);
+  assert.equal(editor.selectionEnd,10);
 });
 
 test('column mode does not override textarea typography or show a mode badge',()=>{
   assert.doesNotMatch(html,/#column-status|id="column-status"/);
   assert.doesNotMatch(html, /\.editor-pane\.column-mode\s+#editor/);
   assert.match(html,/\.editor-pane\.column-mode\s+#column-selection-overlay/);
+});
+
+test('rectangular drag suppresses native selection from mouse down through mouse up',()=>{
+  const {api,editor,pane}=harness('abcd\nwxyz\n1234');
+  editor.setSelectionRange(0,8);
+  api.setColumnMode(true);
+  assert.equal(editor.selectionStart,editor.selectionEnd);
+  let down=false,move=false;
+  api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){down=true;}});
+  assert.equal(down,true);
+  assert.equal(editor.selectionStart,1);
+  assert.equal(editor.selectionEnd,1);
+  api.handleColumnMouseMove({clientX:82,clientY:152,preventDefault(){move=true;}});
+  api.handleColumnMouseUp();
+  assert.equal(move,true);
+  assert.equal(pane.mode,true);
+  assert.equal(editor.selectionStart,editor.selectionEnd);
+  assert.equal(api.columnSelectionText(),'bc\nxy\n23');
+  key(api,'Q');
+  assert.equal(editor.value,'aQd\nwQz\n1Q4');
 });
