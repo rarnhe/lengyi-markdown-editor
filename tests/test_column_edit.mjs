@@ -214,3 +214,35 @@ test('rectangular drag suppresses native selection from mouse down through mouse
   key(api,'Q');
   assert.equal(editor.value,'aQd\nwQz\n1Q4');
 });
+
+test('vertical drag uses initial row column even across short and empty rows',()=>{
+  const {api,editor,overlay}=harness('abcdef\nx\n\nuvwxyz');
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:90,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:90,clientY:172,preventDefault(){}});
+  api.handleColumnMouseUp();
+  assert.equal(api.columnBounds().left,4);
+  assert.equal(api.columnBounds().right,4);
+  const carets=overlay.children.filter(n=>n.className==='column-caret');
+  assert.equal(carets.length,4);
+  assert.deepEqual(carets.map(n=>n.style.left),['40px','16px','8px','40px']);
+  key(api,'ArrowRight');
+  assert.equal(api.columnBounds().left,5);
+  assert.equal(api.columnBounds().bottom,3);
+  key(api,'ArrowLeft');
+  key(api,'Q');
+  assert.equal(editor.value,'abcdQef\nx   Q\n    Q\nuvwxQyz');
+});
+test('arrow keys move all mouse-created carets together',()=>{
+  const {api}=harness('abcd\nabcd\nabcd\nabcd');
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:66,clientY:132,preventDefault(){}});
+  api.handleColumnMouseUp();
+  key(api,'ArrowDown');
+  assert.equal(api.columnBounds().top,1);
+  assert.equal(api.columnBounds().bottom,2);
+  key(api,'ArrowRight');
+  assert.equal(api.columnBounds().left,2);
+  assert.equal(api.columnBounds().right,2);
+});
