@@ -297,7 +297,7 @@
     /* Center the filename within the rendered text boundaries. */
     .preview-title-group .filename-slot { display: flex; flex: 0 1 auto; min-width: 0; }
     /* Match the outline's collapsed list: hide the editor's scrollable body. */
-    .editor-pane.collapsed #editor { display: none; }
+    .editor-pane.collapsed .editor-textarea-wrap { display: none; }
     .editor-pane .pane-header > .collapse-btn { position: absolute; right: 12px; }
     #base64-status {
       padding: 3px 8px;
@@ -453,6 +453,44 @@
     .resizing .pane,
     .resizing .resizer {
       transition: none !important;
+    }
+    .editor-textarea-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .editor-pane.column-mode #editor {
+      white-space: pre;
+      overflow-x: auto;
+      word-break: normal;
+      overflow-wrap: normal;
+      font-family: var(--font-mono);
+    }
+    #column-status {
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      text-transform: none;
+      letter-spacing: normal;
+    }
+    #column-selection-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      display: none;
+    }
+    .editor-pane.column-mode #column-selection-overlay { display: block; }
+    .column-selection-row {
+      position: absolute;
+      background: var(--accent-soft);
+      border-left: 1px solid var(--accent);
+      box-sizing: border-box;
+      pointer-events: none;
     }
     .editor-pane textarea {
       flex: 1;
@@ -1213,7 +1251,6 @@
             <div class="dropdown-item" onclick="openExportImageModal(); closeExportMenu();" data-i18n="exportImage">导出图片 (.png)</div>
           </div>
         </div>
-        <button type="button" id="web-to-md-action" onclick="openUrlModal()" data-i18n-title="urlTitle"><svg class="icon"><use href="#icon-globe"></use></svg> <span data-i18n="webToMd">网页转MD</span></button>
         <div class="dropdown" id="view-dropdown">
           <button onclick="toggleViewMenu()" data-i18n-title="view" title="视图布局"><svg class="icon"><use href="#icon-layout"></use></svg> <span data-i18n="view">视图</span> <svg class="icon icon-sm view-inline-chevron"><use href="#icon-chevron-down"></use></svg><svg class="icon icon-sm view-overflow-chevron"><use href="#icon-chevron-left"></use></svg></button>
           <div class="dropdown-menu" id="view-menu">
@@ -1237,11 +1274,15 @@
         <div class="pane-header">
           <div class="editor-heading">
             <span class="pane-title" data-i18n="editorPaneTitle">编辑</span>
+            <span id="column-status" data-i18n="columnMode" role="status" aria-live="polite" hidden>列编辑</span>
             <span id="base64-status" role="status" aria-live="polite" hidden data-i18n="base64FoldedStatus">Base64图片已折叠</span>
           </div>
           <button class="collapse-btn" id="editor-collapse-btn" onclick="togglePane('editor')" title="收起编辑区"><svg class="icon icon-sm"><use href="#icon-chevron-left"></use></svg></button>
         </div>
-        <textarea id="editor" data-i18n-placeholder="editorPlaceholder" placeholder="开始输入 Markdown..." spellcheck="false"></textarea>
+        <div class="editor-textarea-wrap">
+          <textarea id="editor" data-i18n-placeholder="editorPlaceholder" placeholder="开始输入 Markdown..." spellcheck="false"></textarea>
+          <div id="column-selection-overlay" aria-hidden="true"></div>
+        </div>
       </div>
       <div class="resizer" id="resizer"></div>
       <div class="pane preview-pane">
@@ -1339,12 +1380,7 @@
           <li>支持 <code>$...$</code> 行内公式和 <code>$$...$$</code> 块级公式。</li>
         </ul>
 
-        <p><b>网页转 Markdown</b></p>
-        <ul>
-          <li>点「网页转 MD」输入网页链接，可自动提取正文。</li>
-          <li>知乎、微信公众号等建议勾选「使用本地代理」，先运行同目录的 <code>web-to-md-proxy.py</code>。</li>
-          <li>需要登录的页面，可运行 <code>python web-to-md-proxy.py --bookmark</code> 生成书签小工具提取。</li>
-        </ul>
+        <p><b>列编辑</b>：在左侧编辑栏按 <code>Alt+Shift</code> 进入或退出列编辑，鼠标拖动或方向键扩展矩形选区，直接输入、退格或粘贴即可批量修改多行；按 <code>Esc</code> 退出。列模式临时关闭自动换行，方便按实际列定位。</p>
 
         <p><b>常用快捷键</b>：<code>Ctrl+S</code> 保存／覆盖，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
 
@@ -1352,35 +1388,6 @@
       </div>
       <div class="modal-footer">
         <button onclick="closeHelp()" class="primary" data-i18n="helpOk">知道了</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 网页转 Markdown 模态框 -->
-  <div class="modal-overlay" id="url-modal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3><svg class="icon icon-lg"><use href="#icon-globe"></use></svg> <span data-i18n="urlTitle">网页转 Markdown</span></h3>
-        <button onclick="closeUrlModal()"><svg class="icon"><use href="#icon-close"></use></svg></button>
-      </div>
-      <div class="modal-body">
-        <label for="url-input" data-i18n="urlLabel">网页地址</label>
-        <input type="url" id="url-input" data-i18n-placeholder="urlPlaceholder" placeholder="https://example.com/article">
-        <div style="display:flex;align-items:center;gap:8px;margin:8px 0 10px;">
-          <input type="checkbox" id="use-local-proxy" style="width:auto;margin:0;" onchange="toggleProxyInput()">
-          <label for="use-local-proxy" style="display:inline;margin:0;font-weight:normal;cursor:pointer;" data-i18n="useProxy">使用本地代理（推荐，可解决知乎/微信公众号）</label>
-        </div>
-        <input type="url" id="proxy-url" value="http://localhost:8765/fetch" data-i18n-placeholder="proxyPlaceholder" placeholder="本地代理地址" style="display:none;margin-bottom:10px;">
-        <button onclick="fetchUrl()" class="primary" data-i18n="fetchBtn">尝试获取</button>
-        <div id="url-status" style="margin-top:10px;font-size:13px;color:var(--text-muted);"></div>
-        <div id="manual-area" style="display:none;margin-top:14px;">
-          <label for="manual-html" data-i18n="manualLabel">网页 HTML 源码（手动粘贴）</label>
-          <textarea id="manual-html" rows="6" data-i18n-placeholder="manualPlaceholder" placeholder="在浏览器中打开目标网页 → 右键「查看网页源代码」→ 全选复制 → 粘贴到此处"></textarea>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button onclick="closeUrlModal()" data-i18n="cancel">取消</button>
-        <button onclick="convertAndInsert()" class="primary" data-i18n="convertInsert">转换并插入</button>
       </div>
     </div>
   </div>
@@ -1923,8 +1930,7 @@
 
     // Measure the real toolbar's rendered content. Keep the formatting group and ⋮
     // on a single row, moving rightmost controls one at a time, only when necessary.
-    const toolbarActionIds = ['import-action', 'export-dropdown', 'web-to-md-action',
-      'view-dropdown', 'help-action', 'theme-toggle'];
+    const toolbarActionIds = ['import-action', 'export-dropdown', 'view-dropdown', 'help-action', 'theme-toggle'];
     let toolbarLayoutBusy = false;
     function applyToolbarOverflow() {
       if (toolbarLayoutBusy) return;
@@ -1987,7 +1993,6 @@
       document.getElementById('lang-menu').classList.remove('show');
       document.getElementById('lang-trigger').setAttribute('aria-expanded', 'false');
     }
-    let fetchedHtml = '';
     let editorCollapsed = false;
     let editorRatio = 0.5;
     let isResizing = false;
@@ -4456,28 +4461,6 @@ ${'</scr' + 'ipt>'}
       localStorage.setItem(HELP_SHOWN_KEY, 'true');
     }
 
-    // 网页转 Markdown 模态框
-    function openUrlModal() {
-      const el = document.getElementById('url-modal');
-      el.style.display = 'flex';
-      void el.offsetWidth;
-      el.classList.add('show');
-      document.getElementById('url-input').value = '';
-      document.getElementById('url-status').textContent = '';
-      document.getElementById('url-status').style.color = 'var(--text-muted)';
-      document.getElementById('manual-area').style.display = 'none';
-      document.getElementById('manual-html').value = '';
-      document.getElementById('use-local-proxy').checked = false;
-      document.getElementById('proxy-url').style.display = 'none';
-      fetchedHtml = '';
-    }
-    function closeUrlModal() {
-      const el = document.getElementById('url-modal');
-      el.classList.remove('show');
-      setTimeout(() => { if (!el.classList.contains('show')) el.style.display = 'none'; }, 200);
-      fetchedHtml = '';
-    }
-
     // 查找与替换
     let findIndex = 0;
 
@@ -4577,244 +4560,6 @@ ${'</scr' + 'ipt>'}
       status.textContent = count > 0 ? t('statusReplacedCount', count) : t('statusNoMatch');
     }
 
-    function toggleProxyInput() {
-      const checked = document.getElementById('use-local-proxy').checked;
-      document.getElementById('proxy-url').style.display = checked ? 'block' : 'none';
-    }
-
-    // 尝试通过本地代理或公共 CORS 代理获取网页
-    async function fetchUrl() {
-      const urlInput = document.getElementById('url-input');
-      const status = document.getElementById('url-status');
-      const manualArea = document.getElementById('manual-area');
-      const useLocalProxy = document.getElementById('use-local-proxy').checked;
-      const proxyUrlInput = document.getElementById('proxy-url');
-      const url = urlInput.value.trim();
-
-      if (!url) {
-        status.textContent = t('urlStatusEmptyUrl');
-        status.style.color = 'var(--danger)';
-        return;
-      }
-
-      status.textContent = t('urlStatusFetching');
-      status.style.color = 'var(--text-muted)';
-      fetchedHtml = '';
-
-      // 优先使用本地代理（可绕过 CORS 和大部分反爬）
-      if (useLocalProxy) {
-        const proxyUrl = (proxyUrlInput.value.trim() || 'http://localhost:8765/fetch') + '?url=' + encodeURIComponent(url);
-        let data = null;
-        try {
-          const response = await fetch(proxyUrl);
-          if (!response.ok) throw new Error('Local proxy response not ok');
-          data = await response.json();
-          if (data.success === false) {
-            throw new Error(data.error || 'Unknown proxy error');
-          }
-          fetchedHtml = data.html || data.content || '';
-          if (!fetchedHtml) throw new Error('Local proxy returned empty content');
-          status.textContent = t('urlStatusLocalSuccess');
-          status.style.color = 'var(--accent)';
-          manualArea.style.display = 'none';
-          return;
-        } catch (err) {
-          const hint = data?.hint ? data.hint : '';
-          status.innerHTML = t('urlStatusLocalFailed', err.message) + (hint ? '<br><small>' + hint + '</small>' : '');
-          status.style.color = 'var(--danger)';
-          manualArea.style.display = 'block';
-          return;
-        }
-      }
-
-      // 公共代理 fallback
-      const proxies = [
-        { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url), type: 'text' },
-        { url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(url), type: 'json', field: 'contents' },
-        { url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), type: 'text' }
-      ];
-
-      let lastError = '';
-      for (const proxy of proxies) {
-        try {
-          const response = await fetch(proxy.url);
-          if (!response.ok) throw new Error('Proxy response not ok');
-          let text;
-          if (proxy.type === 'json') {
-            const data = await response.json();
-            text = data[proxy.field];
-            // allorigins 有时返回 base64
-            if (typeof text === 'string' && /^[A-Za-z0-9+/=]+$/.test(text) && text.length % 4 === 0) {
-              try { text = atob(text); } catch (e) {}
-            }
-          } else {
-            text = await response.text();
-          }
-          if (!text || text.length < 100) throw new Error('Content too short');
-          fetchedHtml = text;
-          status.textContent = t('urlStatusPublicSuccess');
-          status.style.color = 'var(--accent)';
-          manualArea.style.display = 'none';
-          return;
-        } catch (err) {
-          lastError = err.message;
-        }
-      }
-
-      status.textContent = t('urlStatusPublicFailed', lastError);
-      status.style.color = 'var(--danger)';
-      manualArea.style.display = 'block';
-    }
-
-    // 提取网页元信息
-    function extractMeta(doc) {
-      const title = (doc.querySelector('title')?.textContent?.trim())
-        || (doc.querySelector('h1')?.textContent?.trim())
-        || '';
-      const author = (doc.querySelector('meta[name="author"]')?.content?.trim())
-        || (doc.querySelector('meta[property="article:author"]')?.content?.trim())
-        || (doc.querySelector('[rel="author"]')?.textContent?.trim())
-        || '';
-      let published = (doc.querySelector('meta[property="article:published_time"]')?.content?.trim())
-        || (doc.querySelector('meta[name="publishdate"]')?.content?.trim())
-        || (doc.querySelector('meta[name="date"]')?.content?.trim())
-        || (doc.querySelector('time')?.dateTime?.trim())
-        || (doc.querySelector('time')?.textContent?.trim())
-        || '';
-      return { title, author, published };
-    }
-
-    // 提取主内容区域
-    function extractMainContent(doc) {
-      const selectors = ['article', '[role="main"]', '.post-content', '.entry-content', '.article-content', '.content', '#content', 'main'];
-      for (const sel of selectors) {
-        const el = doc.querySelector(sel);
-        if (el) return el;
-      }
-      return doc.body;
-    }
-
-    // 清理无关元素
-    function stripUnwantedElements(root) {
-      const selectors = 'script, style, nav, aside, header, footer, form, iframe, img, svg, video, audio, canvas, .ad, .ads, .advertisement, .sidebar, .comments, .comment, #comments, [class*="ad-"], [class*="ads-"], [id*="ad-"], [class*="comment"], [id*="comment"]';
-      root.querySelectorAll(selectors).forEach(el => el.remove());
-      return root;
-    }
-
-    // 将提取的 HTML 转为 Markdown
-    function htmlToMarkdown(node) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        return node.textContent.replace(/\s+/g, ' ');
-      }
-      if (node.nodeType !== Node.ELEMENT_NODE) return '';
-      const tag = node.tagName.toLowerCase();
-      const children = Array.from(node.childNodes).map(htmlToMarkdown).join('');
-      switch (tag) {
-        case 'h1': return '# ' + children.trim() + '\n\n';
-        case 'h2': return '## ' + children.trim() + '\n\n';
-        case 'h3': return '### ' + children.trim() + '\n\n';
-        case 'h4': return '#### ' + children.trim() + '\n\n';
-        case 'h5': return '##### ' + children.trim() + '\n\n';
-        case 'h6': return '###### ' + children.trim() + '\n\n';
-        case 'p': return children.trim() + '\n\n';
-        case 'br': return '\n';
-        case 'a':
-          const href = node.getAttribute('href') || '';
-          return '[' + children + '](' + href + ')';
-        case 'strong':
-        case 'b': return '**' + children + '**';
-        case 'em':
-        case 'i': return '*' + children + '*';
-        case 'code': return '`' + children + '`';
-        case 'pre':
-          const code = node.querySelector('code');
-          if (code) {
-            let lang = '';
-            const cls = code.className || '';
-            const m = cls.match(/language-(\w+)/);
-            if (m) lang = m[1];
-            return '\n```' + lang + '\n' + code.textContent.trim() + '\n```\n\n';
-          }
-          return '\n```\n' + children.trim() + '\n```\n\n';
-        case 'ul':
-          return Array.from(node.children).map(li => '- ' + htmlToMarkdown(li).trim()).join('\n') + '\n\n';
-        case 'ol':
-          return Array.from(node.children).map((li, idx) => (idx + 1) + '. ' + htmlToMarkdown(li).trim()).join('\n') + '\n\n';
-        case 'li': return children.trim();
-        case 'blockquote':
-          return '> ' + children.trim().replace(/\n/g, '\n> ') + '\n\n';
-        case 'hr': return '---\n\n';
-        case 'table': return convertTable(node);
-        case 'div': return children.trim() + '\n\n';
-        case 'figure': return children.trim() + '\n\n';
-        case 'section': return children.trim() + '\n\n';
-        default: return children;
-      }
-    }
-
-    function convertTable(table) {
-      const rows = Array.from(table.querySelectorAll('tr'));
-      if (!rows.length) return '';
-      let md = '\n';
-      rows.forEach((tr, i) => {
-        const cells = Array.from(tr.querySelectorAll('td, th')).map(td => {
-          return htmlToMarkdown(td).trim().replace(/\|/g, '\\|');
-        });
-        if (cells.length) {
-          md += '| ' + cells.join(' | ') + ' |\n';
-          if (i === 0) {
-            md += '|' + cells.map(() => '---').join('|') + '|\n';
-          }
-        }
-      });
-      return md + '\n';
-    }
-
-    // 转换并插入到编辑器
-    function convertAndInsert() {
-      const manualHtml = document.getElementById('manual-html').value.trim();
-      const html = fetchedHtml || manualHtml;
-      if (!html) {
-        showToast(t('toastNoContent'));
-        return;
-      }
-      try {
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const meta = extractMeta(doc);
-        const main = extractMainContent(doc);
-        const cleaned = stripUnwantedElements(main.cloneNode(true));
-        let bodyMd = htmlToMarkdown(cleaned).replace(/\n{3,}/g, '\n\n').trim();
-
-        // 避免 bodyMd 以 h1 开头与标题重复
-        if (meta.title && bodyMd.toLowerCase().startsWith('# ' + meta.title.toLowerCase())) {
-          bodyMd = bodyMd.replace(/^#\s+.+\n+/, '');
-        }
-
-        let markdown = '';
-        if (meta.title) markdown += '# ' + meta.title + '\n\n';
-        const metaParts = [];
-        if (meta.author) metaParts.push('作者：' + meta.author);
-        if (meta.published) metaParts.push('发布时间：' + meta.published);
-        if (metaParts.length) markdown += '> ' + metaParts.join(' | ') + '\n\n';
-        markdown += bodyMd;
-        markdown = markdown.trim();
-
-        if (!markdown) {
-          showToast(t('toastExtractFailed'));
-          return;
-        }
-
-        setMarkdown(getMarkdown().trim() ? getMarkdown() + '\n\n' + markdown : markdown);
-        updatePreview();
-        updateCount();
-        saveToLocal();
-        closeUrlModal();
-        showToast(t('toastInsertedMd'));
-      } catch (err) {
-        showToast(t('toastConvertFailed', err.message));
-      }
-    }
-
     // Toast 提示
     function showToast(msg) {
       toast.textContent = msg;
@@ -4878,6 +4623,270 @@ ${'</scr' + 'ipt>'}
     editor.addEventListener('beforeinput', protectBase64Marker);
     editor.addEventListener('copy', copyExpandedBase64);
     editor.addEventListener('paste', handleEditorImagePaste);
+
+
+    // Column editing BEGIN
+    // Native textarea supports only one continuous range. Keep rectangular
+    // selections as row/column coordinates and render them in a passive layer.
+    // No additional editor framework is needed.
+    const columnStatus = document.getElementById('column-status');
+    const columnOverlay = document.getElementById('column-selection-overlay');
+    let columnMode = false;
+    let columnDragging = false;
+    let columnAnchor = { line: 0, col: 0 };
+    let columnHead = { line: 0, col: 0 };
+    const columnCanvas = document.createElement('canvas');
+    const columnContext = columnCanvas.getContext('2d');
+
+    function columnLines() {
+      return editor.value.split('\n');
+    }
+    function columnCoordinates(offset, text = editor.value) {
+      const before = text.slice(0, Math.min(Math.max(0, offset), text.length));
+      const line = before.split('\n');
+      return { line: line.length - 1, col: line[line.length - 1].length };
+    }
+    function columnOffset(point, lines = columnLines()) {
+      const line = Math.max(0, Math.min(lines.length - 1, point.line));
+      let offset = 0;
+      for (let index = 0; index < line; index++) offset += lines[index].length + 1;
+      return offset + Math.min(lines[line].length, Math.max(0, point.col));
+    }
+    function columnBounds() {
+      return {
+        top: Math.min(columnAnchor.line, columnHead.line),
+        bottom: Math.max(columnAnchor.line, columnHead.line),
+        left: Math.min(columnAnchor.col, columnHead.col),
+        right: Math.max(columnAnchor.col, columnHead.col)
+      };
+    }
+    function columnFont() {
+      const style = getComputedStyle(editor);
+      if (columnContext) columnContext.font = style.font;
+      return style;
+    }
+    // A real browser canvas measures proportional/CJK glyphs correctly. Tabs
+    // advance to the same four-space stops as the textarea.
+    function columnTextWidth(text, style) {
+      if (!columnContext) return text.length * 8;
+      const space = columnContext.measureText(' ').width || 8;
+      let width = 0;
+      for (const part of text.split('\t')) {
+        width += columnContext.measureText(part).width;
+        if (text.includes('\t') && part !== text.split('\t').at(-1)) {
+          width = (Math.floor(width / (space * 4)) + 1) * space * 4;
+        }
+      }
+      return width;
+    }
+    function columnPointFromMouse(event) {
+      const style = columnFont();
+      const bounds = editor.getBoundingClientRect();
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.8;
+      const y = event.clientY - bounds.top + editor.scrollTop - parseFloat(style.paddingTop);
+      const lines = columnLines();
+      const line = Math.max(0, Math.min(lines.length - 1, Math.floor(y / lineHeight)));
+      const row = lines[line];
+      const x = Math.max(0, event.clientX - bounds.left + editor.scrollLeft - parseFloat(style.paddingLeft));
+      let low = 0, high = row.length;
+      while (low < high) {
+        const mid = Math.floor((low + high + 1) / 2);
+        if (columnTextWidth(row.slice(0, mid), style) <= x) low = mid;
+        else high = mid - 1;
+      }
+      if (low < row.length) {
+        const before = columnTextWidth(row.slice(0, low), style);
+        const after = columnTextWidth(row.slice(0, low + 1), style);
+        if (x > (before + after) / 2) low++;
+      }
+      return { line, col: low };
+    }
+    function drawColumnSelection() {
+      columnOverlay.replaceChildren();
+      if (!columnMode) return;
+      const style = columnFont();
+      const lines = columnLines();
+      const area = columnBounds();
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.8;
+      const leftPadding = parseFloat(style.paddingLeft) || 0;
+      const topPadding = parseFloat(style.paddingTop) || 0;
+      // Do not create DOM nodes for rows outside the visible viewport.
+      for (let row = area.top; row <= Math.min(area.bottom, lines.length - 1); row++) {
+        const top = topPadding + row * lineHeight - editor.scrollTop;
+        if (top + lineHeight < 0 || top > editor.clientHeight) continue;
+        const line = lines[row];
+        const x1 = columnTextWidth(line.slice(0, Math.min(area.left, line.length)), style);
+        const x2 = columnTextWidth(line.slice(0, Math.min(area.right, line.length)), style);
+        const marker = document.createElement('div');
+        marker.className = 'column-selection-row';
+        marker.style.top = top + 'px';
+        marker.style.left = (leftPadding + x1 - editor.scrollLeft) + 'px';
+        marker.style.width = Math.max(2, x2 - x1) + 'px';
+        marker.style.height = lineHeight + 'px';
+        columnOverlay.appendChild(marker);
+      }
+    }
+    function setColumnMode(enabled) {
+      columnMode = enabled;
+      columnDragging = false;
+      editor.closest('.editor-pane').classList.toggle('column-mode', enabled);
+      columnStatus.hidden = !enabled;
+      if (enabled) {
+        columnAnchor = columnCoordinates(editor.selectionStart);
+        columnHead = { ...columnAnchor };
+      }
+      drawColumnSelection();
+    }
+    function columnSelectionText() {
+      const lines = columnLines();
+      const bounds = columnBounds();
+      return lines.slice(bounds.top, bounds.bottom + 1)
+        .map(line => expandImageData(line.slice(bounds.left, bounds.right))).join('\n');
+    }
+    function columnTouchesMarker(line, start, end) {
+      if (!imageDataCollapsed) return false;
+      for (const marker of imageDataMap.keys()) {
+        let at = line.indexOf(marker);
+        while (at !== -1) {
+          const finish = at + marker.length;
+          if ((start < finish && end > at && !(start <= at && end >= finish)) ||
+              (start === end && start > at && start < finish)) return true;
+          at = line.indexOf(marker, finish);
+        }
+      }
+      return false;
+    }
+    function replaceColumnSelection(text, deleting = false) {
+      if (!columnMode || editorCompositionActive) return false;
+      const lines = columnLines();
+      const bounds = columnBounds();
+      const pasteRows = String(text).replace(/\r\n?/g, '\n').split('\n');
+      const count = Math.max(bounds.bottom - bounds.top + 1, pasteRows.length);
+      const updated = lines.slice();
+      let widest = bounds.left;
+      for (let i = 0; i < count; i++) {
+        const row = bounds.top + i;
+        while (row >= updated.length) updated.push('');
+        const original = updated[row];
+        const start = Math.min(bounds.left, original.length);
+        const end = Math.min(bounds.right, original.length);
+        // If a folded Base64 marker is touched, abort the whole transaction.
+        if (columnTouchesMarker(original, start, end)) {
+          showToast(t('base64MarkerProtected'));
+          return false;
+        }
+        let replacement = pasteRows.length === 1 ? pasteRows[0] : (pasteRows[i] || '');
+        if (deleting) replacement = '';
+        const prefix = !deleting && replacement && original.length < bounds.left
+          ? ' '.repeat(bounds.left - original.length) : '';
+        updated[row] = original.slice(0, start) + prefix + replacement + original.slice(end);
+        widest = Math.max(widest, bounds.left + replacement.length);
+      }
+      const result = updated.join('\n');
+      if (result === editor.value) return true;
+      pushHistory();
+      editor.value = result;
+      recordHistory();
+      columnAnchor = { line: bounds.top, col: widest };
+      columnHead = { line: bounds.top + count - 1, col: widest };
+      const offset = columnOffset(columnHead, updated);
+      editor.setSelectionRange(offset, offset);
+      drawColumnSelection();
+      scheduleEditorPreview();
+      autoSave();
+      return true;
+    }
+    function handleColumnMouseDown(event) {
+      if (!columnMode || event.button !== 0) return;
+      event.preventDefault();
+      columnAnchor = columnPointFromMouse(event);
+      columnHead = { ...columnAnchor };
+      columnDragging = true;
+      editor.focus();
+      drawColumnSelection();
+    }
+    function handleColumnMouseMove(event) {
+      if (!columnMode || !columnDragging) return;
+      columnHead = columnPointFromMouse(event);
+      drawColumnSelection();
+    }
+    function handleColumnKeydown(event) {
+      if ((event.key === 'Alt' || event.key === 'Shift') &&
+          event.altKey && event.shiftKey && !event.repeat) {
+        event.preventDefault();
+        setColumnMode(!columnMode);
+        return true;
+      }
+      if (!columnMode) return false;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setColumnMode(false);
+        return true;
+      }
+      if (event.ctrlKey || event.metaKey || (event.altKey && event.key !== 'Alt')) return false;
+      const lineMax = columnLines().length - 1;
+      const key = event.key;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
+        event.preventDefault();
+        if (key === 'ArrowLeft') columnHead.col = Math.max(0, columnHead.col - 1);
+        if (key === 'ArrowRight') columnHead.col++;
+        if (key === 'ArrowUp') columnHead.line = Math.max(0, columnHead.line - 1);
+        if (key === 'ArrowDown') columnHead.line = Math.min(lineMax, columnHead.line + 1);
+        drawColumnSelection();
+        return true;
+      }
+      if (key === 'Backspace' || key === 'Delete') {
+        event.preventDefault();
+        const bounds = columnBounds();
+        if (bounds.left === bounds.right) {
+          if (key === 'Backspace') {
+            columnAnchor.col = Math.max(0, bounds.left - 1);
+          } else {
+            columnHead.col = bounds.right + 1;
+          }
+        }
+        replaceColumnSelection('', true);
+        return true;
+      }
+      if (key === 'Tab') {
+        event.preventDefault();
+        replaceColumnSelection('    ');
+        return true;
+      }
+      return false;
+    }
+    function handleColumnBeforeInput(event) {
+      if (!columnMode || event.isComposing || editorCompositionActive) return;
+      if (event.inputType === 'insertText' && event.data != null) {
+        event.preventDefault();
+        replaceColumnSelection(event.data);
+      }
+    }
+    function handleColumnPaste(event) {
+      if (!columnMode || getClipboardRasterImage(event.clipboardData)) return;
+      const clipboard = event.clipboardData;
+      const text = clipboard && clipboard.getData('text/plain');
+      if (typeof text !== 'string' || !text) return;
+      event.preventDefault();
+      replaceColumnSelection(text);
+    }
+    function handleColumnCopy(event) {
+      if (!columnMode || !event.clipboardData) return;
+      const bounds = columnBounds();
+      if (bounds.left === bounds.right) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', columnSelectionText());
+    }
+    editor.addEventListener('mousedown', handleColumnMouseDown);
+    document.addEventListener('mousemove', handleColumnMouseMove);
+    document.addEventListener('mouseup', () => { columnDragging = false; });
+    editor.addEventListener('scroll', drawColumnSelection, { passive: true });
+    editor.addEventListener('beforeinput', handleColumnBeforeInput);
+    editor.addEventListener('paste', handleColumnPaste);
+    editor.addEventListener('copy', handleColumnCopy);
+    editor.addEventListener('compositionstart', () => { if (columnMode) setColumnMode(false); });
+    window.addEventListener('resize', drawColumnSelection);
+    // Column editing END
 
     // 拖放文件打开
     const dropOverlay = document.getElementById('drop-overlay');
@@ -4983,6 +4992,7 @@ ${'</scr' + 'ipt>'}
 
     // 快捷键
     function handleEditorKeydown(e) {
+      if (handleColumnKeydown(e)) return;
       if (e.ctrlKey || e.metaKey) {
         if (e.key === 'z' && !e.shiftKey) {
           e.preventDefault();
@@ -5025,6 +5035,8 @@ ${'</scr' + 'ipt>'}
       }
     }
     editor.addEventListener('keydown', handleEditorKeydown);
+    // Modifier activation is also handled while focus remains in the editor.
+    // For pointer interactions, the editor keydown handler is sufficient.
 
     window.addEventListener('resize', updateFilenameLimit);
 
