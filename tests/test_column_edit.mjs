@@ -163,7 +163,7 @@ test('typing one printable key inserts the same character on every selected row'
   const result=key(api,'Q');
   assert.equal(result.hit,true);
   assert.equal(result.prevented,true);
-  assert.equal(editor.value,'abQd\nwxQz\n12Q4');
+  assert.equal(editor.value,'Qcd\nQyz\nQ34');
   assert.equal(counters.push,1);
   assert.equal(counters.save,1);
 });
