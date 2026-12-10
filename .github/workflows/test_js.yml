@@ -28,8 +28,11 @@ jobs:
         with:
           name: js-test-report
           path: test_report.md
-      - name: Commit latest report to main
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # Publish the generated report on PR branches as well, without a CI loop:
+      # report-only push commits are ignored by the push workflow, and PR runs
+      # upload their report without writing a second commit.
+      - name: Commit latest report to push branch
+        if: always() && github.event_name == 'push'
         run: |
           if ! git diff --quiet -- test_report.md; then
             git config user.name "github-actions[bot]"
