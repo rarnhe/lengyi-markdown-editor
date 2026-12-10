@@ -4674,6 +4674,53 @@ ${'</scr' + 'ipt>'}
       }
       return width;
     }
+    // Mirror textarea wrapping with real browser layout, retaining logical row identity.
+    let columnLayoutCache = null;
+    function columnLayout(style, lines) {
+      if (!document.body || !document.createRange) return null;
+      const signature = [editor.value, editor.clientWidth, style.font, style.lineHeight,
+        style.letterSpacing, style.wordSpacing, style.whiteSpace, style.overflowWrap,
+        style.wordBreak, style.tabSize, style.paddingLeft, style.paddingRight].join('\u0000');
+      if (columnLayoutCache && columnLayoutCache.signature === signature) return columnLayoutCache;
+      if (columnLayoutCache) columnLayoutCache.mirror.remove();
+      const mirror = document.createElement('div');
+      Object.assign(mirror.style, {position:'fixed',left:'-100000px',top:'0',
+        visibility:'hidden',pointerEvents:'none',boxSizing:'content-box',margin:'0',padding:'0',
+        width:Math.max(1,editor.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0))+'px',
+        font:style.font,lineHeight:style.lineHeight,letterSpacing:style.letterSpacing,
+        wordSpacing:style.wordSpacing,whiteSpace:style.whiteSpace,overflowWrap:style.overflowWrap,
+        wordBreak:style.wordBreak,tabSize:style.tabSize,direction:style.direction});
+      const rows = lines.map(line => {
+        const block = document.createElement('div');
+        block.style.minHeight = style.lineHeight;
+        const node = document.createTextNode(line || '\u200b');
+        block.appendChild(node); mirror.appendChild(block);
+        return {block,node,length:line.length};
+      });
+      document.body.appendChild(mirror);
+      const origin = mirror.getBoundingClientRect();
+      const range = document.createRange();
+      function point(row,col) {
+        const item=rows[row], offset=Math.min(item.length,Math.max(0,col));
+        range.setStart(item.node,offset); range.collapse(true);
+        const rect=range.getBoundingClientRect();
+        return {x:rect.left-origin.left,y:rect.top-origin.top};
+      }
+      function hit(x,y) {
+        let lo=0,hi=rows.length-1;
+        while(lo<hi){const mid=Math.floor((lo+hi)/2);
+          if(rows[mid].block.getBoundingClientRect().bottom-origin.top<=y) lo=mid+1; else hi=mid;}
+        const row=lo, length=rows[row].length;
+        const h=parseFloat(style.lineHeight)||20;
+        let a=0,b=length;
+        while(a<b){const mid=Math.floor((a+b)/2),p=point(row,mid);
+          if(p.y+h/2<y || (Math.abs(p.y+h/2-y)<h/2 && p.x<x)) a=mid+1; else b=mid;}
+        if(a>0){const p=point(row,a),q=point(row,a-1);
+          if(Math.abs(q.y+h/2-y)<h/2 && (Math.abs(p.y-q.y)>h/2 || Math.abs(q.x-x)<Math.abs(p.x-x))) a--;}
+        return {line:row,col:a};
+      }
+      return columnLayoutCache={signature,mirror,point,hit};
+    }
     function columnPointFromMouse(event, referenceLine = null) {
       const style = columnFont();
       const bounds = editor.getBoundingClientRect();
@@ -4683,6 +4730,15 @@ ${'</scr' + 'ipt>'}
       const line = Math.max(0, Math.min(lines.length - 1, Math.floor(y / lineHeight)));
       const row = lines[referenceLine === null ? line : referenceLine];
       const x = Math.max(0, event.clientX - bounds.left + editor.scrollLeft - parseFloat(style.paddingLeft));
+      const layout = columnLayout(style, lines);
+      if (layout) {
+        const hit = layout.hit(x,y);
+        if (referenceLine !== null) {
+          const anchor = layout.point(referenceLine,columnAnchor.col);
+          hit.col = layout.hit(x,anchor.y + lineHeight/2).col;
+        }
+        return hit;
+      }
       let low = 0, high = row.length;
       while (low < high) {
         const mid = Math.floor((low + high + 1) / 2);
@@ -4705,11 +4761,13 @@ ${'</scr' + 'ipt>'}
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.8;
       const leftPadding = parseFloat(style.paddingLeft) || 0;
       const topPadding = parseFloat(style.paddingTop) || 0;
+      const layout = columnLayout(style, lines);
       // Do not create DOM nodes for rows outside the visible viewport.
       for (let row = area.top; row <= Math.min(area.bottom, lines.length - 1); row++) {
-        const top = topPadding + row * lineHeight - editor.scrollTop;
-        if (top + lineHeight < 0 || top > editor.clientHeight) continue;
         const line = lines[row];
+        const pos = layout ? layout.point(row,columnHead.col) : {x:columnTextWidth(line.slice(0,Math.min(columnHead.col,line.length)),style),y:row*lineHeight};
+        const top = topPadding + pos.y - editor.scrollTop;
+        if (top + lineHeight < 0 || top > editor.clientHeight) continue;
         const x1 = columnTextWidth(line.slice(0, Math.min(area.left, line.length)), style);
         const x2 = columnTextWidth(line.slice(0, Math.min(area.right, line.length)), style);
         const marker = document.createElement('div');
@@ -4718,17 +4776,22 @@ ${'</scr' + 'ipt>'}
         marker.style.left = (leftPadding + x1 - editor.scrollLeft) + 'px';
         marker.style.width = Math.max(2, x2 - x1) + 'px';
         marker.style.height = lineHeight + 'px';
-        if (area.left !== area.right) columnOverlay.appendChild(marker);
+        if (area.left !== area.right && !layout) columnOverlay.appendChild(marker);
+        if (area.left !== area.right && layout) {
+          const a=layout.point(row,area.left), b=layout.point(row,area.right);
+          if (a.y===b.y) {marker.style.left=(leftPadding+a.x-editor.scrollLeft)+'px';marker.style.width=Math.max(2,b.x-a.x)+'px';columnOverlay.appendChild(marker);}
+        }
         const caret = document.createElement('div');
         caret.className = 'column-caret';
         caret.style.top = top + 'px';
-        caret.style.left = (leftPadding + columnTextWidth(line.slice(0, Math.min(columnHead.col, line.length)), style) - editor.scrollLeft) + 'px';
+        caret.style.left = (leftPadding + pos.x - editor.scrollLeft) + 'px';
         caret.style.height = lineHeight + 'px';
         columnOverlay.appendChild(caret);
       }
     }
     function setColumnMode(enabled) {
       columnMode = enabled;
+      if (!enabled && columnLayoutCache) {columnLayoutCache.mirror.remove();columnLayoutCache=null;}
       columnDragging = false;
       columnPointerDown = false;
       columnMultiCaret = false;
@@ -4894,7 +4957,7 @@ ${'</scr' + 'ipt>'}
       // Do not rely on beforeinput alone: some browsers/IME combinations
       // dispatch input differently for textarea. Consume ordinary printable
       // keys here so the same character is inserted at every selected row.
-      if (!event.isComposing && !event.repeat && !event.ctrlKey && !event.metaKey &&
+      if (!event.isComposing && !event.ctrlKey && !event.metaKey &&
           !event.altKey && Array.from(key).length === 1) {
         event.preventDefault();
         replaceColumnSelection(key);
@@ -4910,11 +4973,12 @@ ${'</scr' + 'ipt>'}
       }
     }
     function handleColumnPaste(event) {
-      if (!columnMode || getClipboardRasterImage(event.clipboardData)) return;
+      if (!columnMode) return;
       const clipboard = event.clipboardData;
       const text = clipboard && clipboard.getData('text/plain');
       if (typeof text !== 'string' || !text) return;
       event.preventDefault();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       replaceColumnSelection(text);
     }
     function handleColumnCopy(event) {
@@ -4934,10 +4998,24 @@ ${'</scr' + 'ipt>'}
     document.addEventListener('mousemove', handleColumnMouseMove);
     document.addEventListener('mouseup', handleColumnMouseUp);
     editor.addEventListener('scroll', drawColumnSelection, { passive: true });
-    editor.addEventListener('beforeinput', handleColumnBeforeInput);
-    editor.addEventListener('paste', handleColumnPaste);
+    editor.addEventListener('beforeinput', handleColumnBeforeInput, true);
+    editor.addEventListener('paste', handleColumnPaste, true);
     editor.addEventListener('copy', handleColumnCopy);
-    editor.addEventListener('compositionstart', () => { if (columnMode) setColumnMode(false); });
+    // IME edits a single native caret temporarily; replay its committed text
+    // against the unchanged logical multi-caret snapshot.
+    let columnComposition = null;
+    editor.addEventListener('compositionstart', () => {
+      if (columnMode) columnComposition = {value:editor.value,offset:editor.selectionStart};
+    }, true);
+    editor.addEventListener('compositionend', event => {
+      if (!columnComposition) return;
+      const snapshot=columnComposition; columnComposition=null;
+      editor.value=snapshot.value;
+      editor.setSelectionRange(snapshot.offset,snapshot.offset);
+      editorCompositionActive=false;
+      if (event.data) replaceColumnSelection(event.data);
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    }, true);
     window.addEventListener('resize', drawColumnSelection);
     // Column editing END
 
