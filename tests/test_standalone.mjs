@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {Script} from 'node:vm';
+const html=readFileSync('dist/markdown-editor.html','utf8');
+assert.doesNotMatch(html,/<script\b[^>]*\bsrc\s*=/i);
+assert.doesNotMatch(html,/<link\b[^>]*\bhref=["']https?:/i);
+assert.match(html,/data:font\/woff2;base64,/);
+for(const id of ['offline-marked','offline-dom-image','offline-katex','offline-katex-auto','offline-mermaid','offline-i18n','offline-licenses'])assert.ok(html.includes('id="'+id+'"'),id);
+for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!m[1].includes('text/plain'))new Script(m[2]);
+assert.match(html,/document\.getElementById\("offline-katex-css"\)\.outerHTML/);
+console.log('Standalone HTML checks PASS');
