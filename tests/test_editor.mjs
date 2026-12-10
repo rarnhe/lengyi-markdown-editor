@@ -131,7 +131,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   assert.ok(toolbar);
   const src=toolbar[1];
   const keys=['data-i18n="mermaid"','id="toolbar-utilities"',
-    'id="import-action"','id="export-dropdown"'
+    'id="import-action"','id="export-dropdown"',
     'id="view-dropdown"','id="help-action"','id="theme-toggle"'];
   let previous=-1;
   for (const key of keys) {
