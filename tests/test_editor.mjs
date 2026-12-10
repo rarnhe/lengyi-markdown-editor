@@ -1448,4 +1448,9 @@ test('removed webpage conversion is absent from markup and runtime', () => {
     assert.equal(html.includes(dead), false, dead);
   }
   assert.doesNotMatch(i18n, /web-to-md-proxy\.py|webToMd:/);
+  assert.doesNotMatch(html, /\bfetch\s*\(|\b(?:fetchedHtml|fetchUrl|extractMeta|extractMainContent|stripUnwantedElements|htmlToMarkdown|convertTable|convertAndInsert|toggleProxyInput)\b|allorigins\.win|api\.codetabs\.com|8765/);
+  assert.doesNotMatch(i18n, /\b(?:urlStatusLocalSuccess|urlStatusPublicSuccess|useProxy|proxyPlaceholder|convertInsert)\s*:/);
+  for (const path of ['README.md', 'README.zh.md']) {
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /web-to-md-proxy\.py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
+  }
 });

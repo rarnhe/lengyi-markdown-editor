@@ -119,7 +119,6 @@ Language preference is persisted to `localStorage`.
 - **Math**: `KaTeX` (`$...$` inline, `$$...$$` block)
 - **Diagrams**: `Mermaid 10` (mind maps and flowcharts)
 - **Image export**: `dom-to-image-more`
-- **Local proxy**: `Python 3` + `http.server` (optional, for webpage-to-Markdown)
 
 ### Core Design
 
@@ -137,9 +136,6 @@ Language preference is persisted to `localStorage`.
 │         ▼                         ▼                         │
 │   auto-save / state restore  formula / diagram render      │
 └─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-                    web fetching + anti-bot bypass
 ```
 
 ---
@@ -183,14 +179,6 @@ open http://localhost:8080/markdown-editor.html
 ```
 
 
-```bash
-# Install requests (optional, recommended)
-pip install requests
-
-# Start the proxy
-
-# Default port 8765
-```
 
 ---
 
