@@ -4670,12 +4670,12 @@ ${'</scr' + 'ipt>'}
     function columnTextWidth(text, style) {
       if (!columnContext) return text.length * 8;
       const space = columnContext.measureText(' ').width || 8;
+      const tabStop = space * 4;
       let width = 0;
-      for (const part of text.split('\t')) {
-        width += columnContext.measureText(part).width;
-        if (text.includes('\t') && part !== text.split('\t').at(-1)) {
-          width = (Math.floor(width / (space * 4)) + 1) * space * 4;
-        }
+      const parts = text.split('\t');
+      for (let i = 0; i < parts.length; i++) {
+        width += columnContext.measureText(parts[i]).width;
+        if (i < parts.length - 1) width = (Math.floor(width / tabStop) + 1) * tabStop;
       }
       return width;
     }
@@ -4992,7 +4992,7 @@ ${'</scr' + 'ipt>'}
 
     // 快捷键
     function handleEditorKeydown(e) {
-      if (handleColumnKeydown(e)) return;
+      if (typeof handleColumnKeydown === 'function' && handleColumnKeydown(e)) return;
       if (e.ctrlKey || e.metaKey) {
         if (e.key === 'z' && !e.shiftKey) {
           e.preventDefault();
