@@ -1133,7 +1133,7 @@ test('clicking inline Language must not be closed by the inactive More menu', ()
 
 test('editor collapse hides scrollable textarea exactly as outline collapse hides its list', () => {
   assert.match(html,/\.outline-pane\.collapsed \.outline-list \{ display: none; \}/);
-  assert.match(html,/\.editor-pane\.collapsed #editor \{ display: none; \}/);
+  assert.match(html,/\.editor-pane\.collapsed \.editor-textarea-wrap \{ display: none; \}/);
   const editorPane=html.match(/<div class="pane editor-pane">([\s\S]*?)<div class="resizer"/);
   const outlinePane=html.match(/<div class="pane outline-pane" id="outline-pane">([\s\S]*?<div class="outline-list" id="outline-list")/);
   assert.ok(editorPane && outlinePane);
