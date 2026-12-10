@@ -46,7 +46,7 @@ function harness(value = 'alpha\nbravo\ncharlie') {
     scheduleEditorPreview:()=>counters.preview++
   });
   vm.runInContext(code[1]+'\nthis.api={columnCoordinates,columnOffset,columnBounds,setColumnMode,replaceColumnSelection,columnSelectionText,handleColumnKeydown,handleColumnPaste,handleColumnCopy,handleColumnMouseUp,handleColumnMouseDown,handleColumnMouseMove,handleColumnBeforeInput,columnPointFromMouse};',ctx);
-  return {api:ctx.api,ctx,editor,pane,overlay,status,counters};
+  return {api:ctx.api,ctx,editor,pane,overlay,status,counters,listeners};
 }
 
 function key(api,key,other={}) {
@@ -245,4 +245,39 @@ test('arrow keys move all mouse-created carets together',()=>{
   key(api,'ArrowRight');
   assert.equal(api.columnBounds().left,2);
   assert.equal(api.columnBounds().right,2);
+});
+
+test('wrapped visual rows map to one logical caret and subsequent paragraph',()=>{
+  const {api,ctx,overlay,editor}=harness('abcdefghijkl\nnext');
+  vm.runInContext('columnLayout = () => ({point(row,col){return {x:(col%4)*8,y:row===0?Math.floor(col/4)*20:60};},hit(x,y){return {line:y<60?0:1,col:y<60?Math.floor(y/20)*4+Math.round(x/8):Math.round(x/8)};}})',ctx);
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:66,clientY:152,preventDefault(){}});
+  assert.equal(overlay.children.filter(n=>n.className==='column-caret').length,1);
+  api.handleColumnMouseMove({clientX:66,clientY:172,preventDefault(){}});
+  api.handleColumnMouseUp();
+  assert.equal(overlay.children.filter(n=>n.className==='column-caret').length,2);
+  key(api,'Q');
+  assert.equal(editor.value,'aQbcdefghijkl\nnQext');
+});
+test('IME commit replays text on all logical carets',()=>{
+  const {api,ctx,editor,listeners}=harness('abc\ndef');
+  api.setColumnMode(true);
+  key(api,'ArrowDown');
+  listeners.compositionstart[0]({});
+  ctx.editorCompositionActive=true;
+  editor.value='你abc\ndef';
+  listeners.compositionend[0]({data:'你',stopImmediatePropagation(){}});
+  assert.equal(editor.value,'你abc\n你def');
+  assert.equal(ctx.editorCompositionActive,false);
+});
+test('text clipboard takes precedence over raster clipboard in column mode',()=>{
+  const {api,ctx,editor}=harness('abc\ndef');
+  ctx.getClipboardRasterImage=()=>({file:{}});
+  api.setColumnMode(true);
+  key(api,'ArrowDown');
+  let stopped=false;
+  api.handleColumnPaste({clipboardData:{getData(){return 'Q';}},preventDefault(){},stopImmediatePropagation(){stopped=true;}});
+  assert.equal(stopped,true);
+  assert.equal(editor.value,'Qabc\nQdef');
 });
