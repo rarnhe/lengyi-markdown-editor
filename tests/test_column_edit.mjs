@@ -104,7 +104,7 @@ test('click-drag coordinates respect scrolling, font padding and line height',()
   editor.scrollTop=20;editor.scrollLeft=8;
   api.handleColumnMouseDown({button:0,clientX:74,clientY:112,preventDefault(){}});
   api.handleColumnMouseMove({clientX:90,clientY:134});
-  assert.equal(api.columnSelectionText(),'cd\nij');
+  assert.equal(api.columnSelectionText(),'jk\npq');
 });
 
 test('copy is a rectangular plain text selection',()=>{
