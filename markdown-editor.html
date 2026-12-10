@@ -4627,6 +4627,7 @@ ${'</scr' + 'ipt>'}
     let columnDragging = false;
     let columnPointerDown = false;
     let columnMultiCaret = false;
+    let columnCarets = null;
     let columnMouseX = 0;
     let columnAnchor = { line: 0, col: 0 };
     let columnHead = { line: 0, col: 0 };
@@ -4765,7 +4766,8 @@ ${'</scr' + 'ipt>'}
       // Do not create DOM nodes for rows outside the visible viewport.
       for (let row = area.top; row <= Math.min(area.bottom, lines.length - 1); row++) {
         const line = lines[row];
-        const pos = layout ? layout.point(row,columnHead.col) : {x:columnTextWidth(line.slice(0,Math.min(columnHead.col,line.length)),style),y:row*lineHeight};
+        const col = columnCarets ? columnCarets[row-area.top] : columnHead.col;
+        const pos = layout ? layout.point(row,col) : {x:columnTextWidth(line.slice(0,Math.min(col,line.length)),style),y:row*lineHeight};
         const top = topPadding + pos.y - editor.scrollTop;
         if (top + lineHeight < 0 || top > editor.clientHeight) continue;
         const x1 = columnTextWidth(line.slice(0, Math.min(area.left, line.length)), style);
@@ -4791,6 +4793,7 @@ ${'</scr' + 'ipt>'}
     }
     function setColumnMode(enabled) {
       columnMode = enabled;
+      columnCarets = null;
       if (!enabled && columnLayoutCache) {columnLayoutCache.mirror.remove();columnLayoutCache=null;}
       columnDragging = false;
       columnPointerDown = false;
@@ -4822,20 +4825,23 @@ ${'</scr' + 'ipt>'}
       }
       return false;
     }
-    function replaceColumnSelection(text, deleting = false) {
+    function replaceColumnSelection(text, deleting = false, direction = '') {
       if (!columnMode || editorCompositionActive) return false;
       const lines = columnLines();
       const bounds = columnBounds();
       const pasteRows = String(text).replace(/\r\n?/g, '\n').split('\n');
       const count = Math.max(bounds.bottom - bounds.top + 1, pasteRows.length);
       const updated = lines.slice();
-      let widest = bounds.left;
+      let widest = 0;
+      const nextCarets = [];
       for (let i = 0; i < count; i++) {
         const row = bounds.top + i;
         while (row >= updated.length) updated.push('');
         const original = updated[row];
-        const start = Math.min(bounds.left, original.length);
-        const end = Math.min(bounds.right, original.length);
+        let start = Math.min(columnCarets?.[i] ?? bounds.left, original.length);
+        let end = Math.min(columnCarets?.[i] ?? bounds.right, original.length);
+        if (start === end && direction === 'Backspace') start = Math.max(0,start-1);
+        if (start === end && direction === 'Delete') end = Math.min(original.length,end+1);
         // If a folded Base64 marker is touched, abort the whole transaction.
         if (columnTouchesMarker(original, start, end)) {
           showToast(t('base64MarkerProtected'));
@@ -4843,10 +4849,9 @@ ${'</scr' + 'ipt>'}
         }
         let replacement = pasteRows.length === 1 ? pasteRows[0] : (pasteRows[i] || '');
         if (deleting) replacement = '';
-        const prefix = !deleting && replacement && original.length < bounds.left
-          ? ' '.repeat(bounds.left - original.length) : '';
-        updated[row] = original.slice(0, start) + prefix + replacement + original.slice(end);
-        widest = Math.max(widest, bounds.left + replacement.length);
+        updated[row] = original.slice(0, start) + replacement + original.slice(end);
+        nextCarets.push(start + replacement.length);
+        widest = Math.max(widest, start + replacement.length);
       }
       const result = updated.join('\n');
       if (result === editor.value) return true;
@@ -4854,9 +4859,10 @@ ${'</scr' + 'ipt>'}
       editor.value = result;
       recordHistory();
       columnMultiCaret = true;
+      columnCarets = nextCarets;
       columnAnchor = { line: bounds.top, col: widest };
       columnHead = { line: bounds.top + count - 1, col: widest };
-      const offset = columnOffset(columnHead, updated);
+      const offset = columnOffset({line:columnHead.line,col:nextCarets[nextCarets.length-1]}, updated);
       editor.setSelectionRange(offset, offset);
       drawColumnSelection();
       scheduleEditorPreview();
@@ -4867,6 +4873,7 @@ ${'</scr' + 'ipt>'}
       if (!columnMode || event.button !== 0) return;
       event.preventDefault();
       columnAnchor = columnPointFromMouse(event);
+      columnCarets = null;
       columnMouseX = event.clientX;
       columnMultiCaret = false;
       columnHead = { ...columnAnchor };
@@ -4922,13 +4929,18 @@ ${'</scr' + 'ipt>'}
           if (key === 'ArrowRight') col++;
           if (key === 'ArrowUp' && top > 0) { top--; bottom--; }
           if (key === 'ArrowDown' && bottom < lineMax) { top++; bottom++; }
+          if (columnCarets) {
+            const lines=columnLines();
+            columnCarets=columnCarets.map((c,i)=>Math.max(0,Math.min(lines[top+i].length,c+(key==='ArrowLeft'?-1:key==='ArrowRight'?1:0))));
+          }
           columnAnchor = {line:top,col};
           columnHead = {line:bottom,col};
-          const offset = columnOffset(columnHead);
+          const offset = columnOffset({line:bottom,col:columnCarets?.[columnCarets.length-1] ?? col});
           editor.setSelectionRange(offset, offset);
           drawColumnSelection();
           return true;
         }
+        columnCarets = null;
         if (key === 'ArrowLeft') columnHead.col = Math.max(0, columnHead.col - 1);
         if (key === 'ArrowRight') columnHead.col++;
         if (key === 'ArrowUp') columnHead.line = Math.max(0, columnHead.line - 1);
@@ -4938,15 +4950,7 @@ ${'</scr' + 'ipt>'}
       }
       if (key === 'Backspace' || key === 'Delete') {
         event.preventDefault();
-        const bounds = columnBounds();
-        if (bounds.left === bounds.right) {
-          if (key === 'Backspace') {
-            columnAnchor.col = Math.max(0, bounds.left - 1);
-          } else {
-            columnHead.col = bounds.right + 1;
-          }
-        }
-        replaceColumnSelection('', true);
+        replaceColumnSelection('', true, key);
         return true;
       }
       if (key === 'Tab') {
@@ -4988,6 +4992,16 @@ ${'</scr' + 'ipt>'}
       event.preventDefault();
       event.clipboardData.setData('text/plain', columnSelectionText());
     }
+    function handleColumnCut(event) {
+      if (!columnMode || !event.clipboardData) return;
+      event.preventDefault();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      const bounds=columnBounds();
+      if (bounds.left===bounds.right || columnCarets) return;
+      const selected=columnSelectionText();
+      if (replaceColumnSelection('',true)) event.clipboardData.setData('text/plain',selected);
+    }
+    editor.addEventListener('cut', handleColumnCut, true);
     editor.addEventListener('mousedown', handleColumnMouseDown);
     const columnEditorPane = editor.closest('.editor-pane');
     document.addEventListener('mousedown', event => {
