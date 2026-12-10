@@ -462,21 +462,6 @@
       min-height: 0;
       overflow: hidden;
     }
-    .editor-pane.column-mode #editor {
-      white-space: pre;
-      overflow-x: auto;
-      word-break: normal;
-      overflow-wrap: normal;
-      font-family: var(--font-mono);
-    }
-    #column-status {
-      color: var(--accent);
-      padding: 3px 8px;
-      border-radius: var(--radius-sm);
-      background: var(--accent-soft);
-      text-transform: none;
-      letter-spacing: normal;
-    }
     #column-selection-overlay {
       position: absolute;
       inset: 0;
@@ -1274,7 +1259,6 @@
         <div class="pane-header">
           <div class="editor-heading">
             <span class="pane-title" data-i18n="editorPaneTitle">编辑</span>
-            <span id="column-status" data-i18n="columnMode" role="status" aria-live="polite" hidden>列编辑</span>
             <span id="base64-status" role="status" aria-live="polite" hidden data-i18n="base64FoldedStatus">Base64图片已折叠</span>
           </div>
           <button class="collapse-btn" id="editor-collapse-btn" onclick="togglePane('editor')" title="收起编辑区"><svg class="icon icon-sm"><use href="#icon-chevron-left"></use></svg></button>
@@ -4629,7 +4613,6 @@ ${'</scr' + 'ipt>'}
     // Native textarea supports only one continuous range. Keep rectangular
     // selections as row/column coordinates and render them in a passive layer.
     // No additional editor framework is needed.
-    const columnStatus = document.getElementById('column-status');
     const columnOverlay = document.getElementById('column-selection-overlay');
     let columnMode = false;
     let columnDragging = false;
@@ -4730,7 +4713,6 @@ ${'</scr' + 'ipt>'}
       columnMode = enabled;
       columnDragging = false;
       editor.closest('.editor-pane').classList.toggle('column-mode', enabled);
-      columnStatus.hidden = !enabled;
       if (enabled) {
         columnAnchor = columnCoordinates(editor.selectionStart);
         columnHead = { ...columnAnchor };
@@ -4798,12 +4780,9 @@ ${'</scr' + 'ipt>'}
     }
     function handleColumnMouseDown(event) {
       if (!columnMode || event.button !== 0) return;
-      event.preventDefault();
-      columnAnchor = columnPointFromMouse(event);
-      columnHead = { ...columnAnchor };
-      columnDragging = true;
-      editor.focus();
-      drawColumnSelection();
+      // A click in the editor after a rectangular selection is an ordinary
+      // caret placement and exits column mode; the browser handles the click.
+      setColumnMode(false);
     }
     function handleColumnMouseMove(event) {
       if (!columnMode || !columnDragging) return;
@@ -4853,6 +4832,15 @@ ${'</scr' + 'ipt>'}
         replaceColumnSelection('    ');
         return true;
       }
+      // Do not rely on beforeinput alone: some browsers/IME combinations
+      // dispatch input differently for textarea. Consume ordinary printable
+      // keys here so the same character is inserted at every selected row.
+      if (!event.isComposing && !event.repeat && !event.ctrlKey && !event.metaKey &&
+          !event.altKey && Array.from(key).length === 1) {
+        event.preventDefault();
+        replaceColumnSelection(key);
+        return true;
+      }
       return false;
     }
     function handleColumnBeforeInput(event) {
@@ -4878,6 +4866,12 @@ ${'</scr' + 'ipt>'}
       event.clipboardData.setData('text/plain', columnSelectionText());
     }
     editor.addEventListener('mousedown', handleColumnMouseDown);
+    const columnEditorPane = editor.closest('.editor-pane');
+    document.addEventListener('mousedown', event => {
+      if (columnMode && event.target !== editor && columnEditorPane.contains(event.target)) {
+        setColumnMode(false);
+      }
+    });
     document.addEventListener('mousemove', handleColumnMouseMove);
     document.addEventListener('mouseup', () => { columnDragging = false; });
     editor.addEventListener('scroll', drawColumnSelection, { passive: true });
