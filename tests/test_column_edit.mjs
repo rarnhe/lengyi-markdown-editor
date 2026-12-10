@@ -78,7 +78,7 @@ test('arrow keys extend rectangular selection and replace multiple rows in one h
   assert.equal(counters.save,1);
 });
 
-test('paste different lines into rectangular selection and pad short rows',()=>{
+test('paste different lines into rectangular selection without padding short rows',()=>{
   const {api,editor}=harness('abcde\nx\npqrst');
   api.setColumnMode(true);
   key(api,'ArrowRight');key(api,'ArrowRight');key(api,'ArrowRight');
@@ -93,7 +93,7 @@ test('paste different lines into rectangular selection and pad short rows',()=>{
   api.setColumnMode(true);
   key(api,'ArrowDown');
   api.replaceColumnSelection('!');
-  assert.equal(editor.value,'abcde!f\nx    !');
+  assert.equal(editor.value,'abcde!f\nx!');
 });
 
 test('click-drag coordinates respect scrolling, font padding and line height',()=>{
@@ -231,7 +231,7 @@ test('vertical drag uses initial row column even across short and empty rows',()
   assert.equal(api.columnBounds().bottom,3);
   key(api,'ArrowLeft');
   key(api,'Q');
-  assert.equal(editor.value,'abcdQef\nx   Q\n    Q\nuvwxQyz');
+  assert.equal(editor.value,'abcdQef\nxQ\nQ\nuvwxQyz');
 });
 test('arrow keys move all mouse-created carets together',()=>{
   const {api}=harness('abcd\nabcd\nabcd\nabcd');
@@ -280,4 +280,31 @@ test('text clipboard takes precedence over raster clipboard in column mode',()=>
   api.handleColumnPaste({clipboardData:{getData(){return 'Q';}},preventDefault(){},stopImmediatePropagation(){stopped=true;}});
   assert.equal(stopped,true);
   assert.equal(editor.value,'Qabc\nQdef');
+});
+
+test('successive input and paste retain independent caret positions without padding',()=>{
+  const {api,editor,overlay}=harness('abcdef\nx\n\nuvwxyz');
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:90,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:90,clientY:172,preventDefault(){}});
+  api.handleColumnMouseUp();
+  key(api,'Q'); key(api,'R');
+  api.handleColumnPaste({clipboardData:{getData(){return 'Z';}},preventDefault(){}});
+  assert.equal(editor.value,'abcdQRZef\nxQRZ\nQRZ\nuvwxQRZyz');
+  assert.deepEqual(overlay.children.filter(n=>n.className==='column-caret').map(n=>n.style.left),['64px','40px','32px','64px']);
+  key(api,'Backspace');
+  assert.equal(editor.value,'abcdQRef\nxQR\nQR\nuvwxQRyz');
+});
+test('cut copies rectangular text and deletes it in one transaction',()=>{
+  const {api,editor,listeners,counters}=harness('abcd\nwxyz\n1234');
+  api.setColumnMode(true);
+  key(api,'ArrowRight');key(api,'ArrowRight');key(api,'ArrowDown');key(api,'ArrowDown');
+  let copied,prevented=false;
+  listeners.cut[0]({clipboardData:{setData(type,text){copied=text;}},preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.equal(copied,'ab\nwx\n12');
+  assert.equal(editor.value,'cd\nyz\n34');
+  assert.equal(counters.push,1);
+  key(api,'Q');
+  assert.equal(editor.value,'Qcd\nQyz\nQ34');
 });
