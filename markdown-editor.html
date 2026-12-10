@@ -4718,6 +4718,7 @@ ${'</scr' + 'ipt>'}
       if (enabled) {
         columnAnchor = columnCoordinates(editor.selectionStart);
         columnHead = { ...columnAnchor };
+        editor.setSelectionRange(editor.selectionStart, editor.selectionStart);
       }
       drawColumnSelection();
     }
@@ -4782,11 +4783,15 @@ ${'</scr' + 'ipt>'}
     }
     function handleColumnMouseDown(event) {
       if (!columnMode || event.button !== 0) return;
+      event.preventDefault();
       columnAnchor = columnPointFromMouse(event);
       columnHead = { ...columnAnchor };
       columnPointerDown = true;
       columnDragging = false;
       editor.focus();
+      const offset = columnOffset(columnAnchor);
+      editor.setSelectionRange(offset, offset);
+      drawColumnSelection();
     }
     function handleColumnMouseMove(event) {
       if (!columnMode || !columnPointerDown) return;
@@ -4797,8 +4802,10 @@ ${'</scr' + 'ipt>'}
     }
     function handleColumnMouseUp() {
       if (columnMode && columnPointerDown && !columnDragging) {
-        // A click without a drag means place a normal caret and leave the mode.
+        // Native selection was suppressed on mousedown; restore a single caret explicitly.
+        const offset = columnOffset(columnAnchor);
         setColumnMode(false);
+        editor.setSelectionRange(offset, offset);
       }
       columnPointerDown = false;
       columnDragging = false;
