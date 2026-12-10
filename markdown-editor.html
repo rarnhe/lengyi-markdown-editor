@@ -477,6 +477,15 @@
       box-sizing: border-box;
       pointer-events: none;
     }
+    .editor-pane.column-mode textarea { caret-color: transparent; }
+    .column-caret {
+      position: absolute;
+      width: 2px;
+      background: var(--accent);
+      pointer-events: none;
+      animation: column-caret-blink 1s step-end infinite;
+    }
+    @keyframes column-caret-blink { 50% { opacity: 0; } }
     .editor-pane textarea {
       flex: 1;
       width: 100%;
@@ -4617,6 +4626,8 @@ ${'</scr' + 'ipt>'}
     let columnMode = false;
     let columnDragging = false;
     let columnPointerDown = false;
+    let columnMultiCaret = false;
+    let columnMouseX = 0;
     let columnAnchor = { line: 0, col: 0 };
     let columnHead = { line: 0, col: 0 };
     const columnCanvas = document.createElement('canvas');
@@ -4663,14 +4674,14 @@ ${'</scr' + 'ipt>'}
       }
       return width;
     }
-    function columnPointFromMouse(event) {
+    function columnPointFromMouse(event, referenceLine = null) {
       const style = columnFont();
       const bounds = editor.getBoundingClientRect();
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.8;
       const y = event.clientY - bounds.top + editor.scrollTop - parseFloat(style.paddingTop);
       const lines = columnLines();
       const line = Math.max(0, Math.min(lines.length - 1, Math.floor(y / lineHeight)));
-      const row = lines[line];
+      const row = lines[referenceLine === null ? line : referenceLine];
       const x = Math.max(0, event.clientX - bounds.left + editor.scrollLeft - parseFloat(style.paddingLeft));
       let low = 0, high = row.length;
       while (low < high) {
@@ -4707,13 +4718,20 @@ ${'</scr' + 'ipt>'}
         marker.style.left = (leftPadding + x1 - editor.scrollLeft) + 'px';
         marker.style.width = Math.max(2, x2 - x1) + 'px';
         marker.style.height = lineHeight + 'px';
-        columnOverlay.appendChild(marker);
+        if (area.left !== area.right) columnOverlay.appendChild(marker);
+        const caret = document.createElement('div');
+        caret.className = 'column-caret';
+        caret.style.top = top + 'px';
+        caret.style.left = (leftPadding + columnTextWidth(line.slice(0, Math.min(columnHead.col, line.length)), style) - editor.scrollLeft) + 'px';
+        caret.style.height = lineHeight + 'px';
+        columnOverlay.appendChild(caret);
       }
     }
     function setColumnMode(enabled) {
       columnMode = enabled;
       columnDragging = false;
       columnPointerDown = false;
+      columnMultiCaret = false;
       editor.closest('.editor-pane').classList.toggle('column-mode', enabled);
       if (enabled) {
         columnAnchor = columnCoordinates(editor.selectionStart);
@@ -4772,6 +4790,7 @@ ${'</scr' + 'ipt>'}
       pushHistory();
       editor.value = result;
       recordHistory();
+      columnMultiCaret = true;
       columnAnchor = { line: bounds.top, col: widest };
       columnHead = { line: bounds.top + count - 1, col: widest };
       const offset = columnOffset(columnHead, updated);
@@ -4785,6 +4804,8 @@ ${'</scr' + 'ipt>'}
       if (!columnMode || event.button !== 0) return;
       event.preventDefault();
       columnAnchor = columnPointFromMouse(event);
+      columnMouseX = event.clientX;
+      columnMultiCaret = false;
       columnHead = { ...columnAnchor };
       columnPointerDown = true;
       columnDragging = false;
@@ -4797,7 +4818,8 @@ ${'</scr' + 'ipt>'}
       if (!columnMode || !columnPointerDown) return;
       columnDragging = true;
       event.preventDefault();
-      columnHead = columnPointFromMouse(event);
+      columnHead = columnPointFromMouse(event, columnAnchor.line);
+      if (Math.abs(event.clientX - columnMouseX) < 3) columnHead.col = columnAnchor.col;
       drawColumnSelection();
     }
     function handleColumnMouseUp() {
@@ -4807,6 +4829,7 @@ ${'</scr' + 'ipt>'}
         setColumnMode(false);
         editor.setSelectionRange(offset, offset);
       }
+      if (columnMode && columnDragging) columnMultiCaret = true;
       columnPointerDown = false;
       columnDragging = false;
     }
@@ -4828,6 +4851,21 @@ ${'</scr' + 'ipt>'}
       const key = event.key;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
         event.preventDefault();
+        if (columnMultiCaret && !event.shiftKey) {
+          const area = columnBounds();
+          let col = columnHead.col;
+          let top = area.top, bottom = area.bottom;
+          if (key === 'ArrowLeft') col = Math.max(0, col - 1);
+          if (key === 'ArrowRight') col++;
+          if (key === 'ArrowUp' && top > 0) { top--; bottom--; }
+          if (key === 'ArrowDown' && bottom < lineMax) { top++; bottom++; }
+          columnAnchor = {line:top,col};
+          columnHead = {line:bottom,col};
+          const offset = columnOffset(columnHead);
+          editor.setSelectionRange(offset, offset);
+          drawColumnSelection();
+          return true;
+        }
         if (key === 'ArrowLeft') columnHead.col = Math.max(0, columnHead.col - 1);
         if (key === 'ArrowRight') columnHead.col++;
         if (key === 'ArrowUp') columnHead.line = Math.max(0, columnHead.line - 1);
