@@ -4616,6 +4616,7 @@ ${'</scr' + 'ipt>'}
     const columnOverlay = document.getElementById('column-selection-overlay');
     let columnMode = false;
     let columnDragging = false;
+    let columnPointerDown = false;
     let columnAnchor = { line: 0, col: 0 };
     let columnHead = { line: 0, col: 0 };
     const columnCanvas = document.createElement('canvas');
@@ -4712,6 +4713,7 @@ ${'</scr' + 'ipt>'}
     function setColumnMode(enabled) {
       columnMode = enabled;
       columnDragging = false;
+      columnPointerDown = false;
       editor.closest('.editor-pane').classList.toggle('column-mode', enabled);
       if (enabled) {
         columnAnchor = columnCoordinates(editor.selectionStart);
@@ -4780,14 +4782,26 @@ ${'</scr' + 'ipt>'}
     }
     function handleColumnMouseDown(event) {
       if (!columnMode || event.button !== 0) return;
-      // A click in the editor after a rectangular selection is an ordinary
-      // caret placement and exits column mode; the browser handles the click.
-      setColumnMode(false);
+      columnAnchor = columnPointFromMouse(event);
+      columnHead = { ...columnAnchor };
+      columnPointerDown = true;
+      columnDragging = false;
+      editor.focus();
     }
     function handleColumnMouseMove(event) {
-      if (!columnMode || !columnDragging) return;
+      if (!columnMode || !columnPointerDown) return;
+      columnDragging = true;
+      event.preventDefault();
       columnHead = columnPointFromMouse(event);
       drawColumnSelection();
+    }
+    function handleColumnMouseUp() {
+      if (columnMode && columnPointerDown && !columnDragging) {
+        // A click without a drag means place a normal caret and leave the mode.
+        setColumnMode(false);
+      }
+      columnPointerDown = false;
+      columnDragging = false;
     }
     function handleColumnKeydown(event) {
       if ((event.key === 'Alt' || event.key === 'Shift') &&
@@ -4873,7 +4887,7 @@ ${'</scr' + 'ipt>'}
       }
     });
     document.addEventListener('mousemove', handleColumnMouseMove);
-    document.addEventListener('mouseup', () => { columnDragging = false; });
+    document.addEventListener('mouseup', handleColumnMouseUp);
     editor.addEventListener('scroll', drawColumnSelection, { passive: true });
     editor.addEventListener('beforeinput', handleColumnBeforeInput);
     editor.addEventListener('paste', handleColumnPaste);
