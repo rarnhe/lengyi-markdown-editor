@@ -11,6 +11,19 @@ function replace(a,b){
   html=html.replace(a,()=>b);
 }
 
+// A file:// standalone document has an opaque origin in Chromium. Blob URLs
+// created there become blob:null/... and may not load in the preview. Keep the
+// original data URL in that environment; HTTP(S) previews retain Blob caching.
+replace(`function createImageBlobUrl(dataUrl) {
+      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' ||
+          typeof Blob === 'undefined' || typeof atob !== 'function') return dataUrl;`,
+`function createImageBlobUrl(dataUrl) {
+      const protocol = typeof window !== 'undefined' && window.location
+        ? window.location.protocol : '';
+      if (protocol !== 'http:' && protocol !== 'https:') return dataUrl;
+      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' ||
+          typeof Blob === 'undefined' || typeof atob !== 'function') return dataUrl;`);
+
 const css=read('katex/dist/katex.min.css').replace(/url\(([^)]+)\)/g,(_,u)=>{
   const p=u.replace(/['"]/g,'');
   if(!/^fonts\/[\w.-]+$/.test(p)) throw new Error('Unexpected KaTeX asset: '+p);
