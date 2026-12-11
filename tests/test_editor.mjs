@@ -1453,3 +1453,14 @@ test('removed webpage conversion is absent from markup and runtime', () => {
   assert.equal(existsSync('README.zh.md'), false);
   assert.doesNotMatch(readFileSync('README.md', 'utf8'), /web-to-md-proxy[.]py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
 });
+
+
+test('standalone builder keeps file-origin image previews on Data URLs', () => {
+  const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
+  assert.match(builder, /function createImageBlobUrl\\(dataUrl\\)/);
+  assert.match(builder, /window\\.location\\.protocol/);
+  assert.match(builder, /protocol !== 'http:' && protocol !== 'https:'/);
+  assert.match(builder, /if \\(protocol !== 'http:' && protocol !== 'https:'\\) return dataUrl;/);
+  assert.match(builder, /URL\\.createObjectURL\\(new Blob\\(\\[bytes\\], \\{ type: mime \\}\\)\\)/);
+  assert.match(html, /function getMarkdown\\(\\) \\{[\\s\\S]*?expandImageData\\(editor\\.value\\)/);
+});
