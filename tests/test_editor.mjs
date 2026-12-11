@@ -810,7 +810,7 @@ test('cleaned help content and Chinese README reflect current editor behavior', 
   assert.equal(existsSync('README.zh.md'),false);
   assert.doesNotMatch(readme,/视图 → 标准/);
   assert.match(readme,/滚动/);
-  assert.match(readme,/marked@15\\.0\\.12/);
+  assert.ok(readme.includes('marked@15.0.12'));
   assert.doesNotMatch(html,/--radius-xl:/);
   for (const old of ['仅编辑 / 仅预览','Edit only / Preview only','Nur bearbeiten / Nur Vorschau']) {
     assert.equal(i18n.includes(old),false,old);
@@ -1451,5 +1451,5 @@ test('removed webpage conversion is absent from markup and runtime', () => {
   assert.doesNotMatch(html, /\bfetch\s*\(|\b(?:fetchedHtml|fetchUrl|extractMeta|extractMainContent|stripUnwantedElements|htmlToMarkdown|convertTable|convertAndInsert|toggleProxyInput)\b|allorigins\.win|api\.codetabs\.com|8765/);
   assert.doesNotMatch(i18n, /\b(?:urlStatusLocalSuccess|urlStatusPublicSuccess|useProxy|proxyPlaceholder|convertInsert)\s*:/);
   assert.equal(existsSync('README.zh.md'), false);
-  assert.doesNotMatch(readFileSync('README.md', 'utf8'), /web-to-md-proxy\\.py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
+  assert.doesNotMatch(readFileSync('README.md', 'utf8'), /web-to-md-proxy[.]py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
 });
