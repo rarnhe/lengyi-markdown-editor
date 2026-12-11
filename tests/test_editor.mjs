@@ -132,7 +132,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   const src=toolbar[1];
   const keys=['data-i18n="mermaid"','id="toolbar-utilities"',
     'id="import-action"','id="export-dropdown"',
-    'id="view-dropdown"','id="help-action"','id="theme-toggle"'];
+    'id="theme-toggle"','id="view-dropdown"','id="help-action"'];
   let previous=-1;
   for (const key of keys) {
     const next=src.indexOf(key,previous+1);
@@ -214,7 +214,11 @@ test('counter counts rendered text, not Markdown syntax, image alt text or Base6
     return Number(context.wordCount.textContent);
   };
   assert.equal(count(''), 0);
-  assert.equal(count('Hello **world**'.replace(/\*\*/g, '')), 10);
+  assert.equal(count('Hello **world**'.replace(/\*\*/g, '')), 2);
+  assert.equal(count('你好 Hello world'), 4);
+  assert.equal(count('中文English混排'), 5);
+  assert.equal(count('one\tTWO\nthree'), 3);
+  assert.equal(count('Hello, world! 123'), 7);
   assert.equal(count('一级标题\n加粗链接'), 8);
   assert.equal(count('你好 🌟'), 3);
   assert.equal(count('正文'), 2); // an image adds no text nodes
@@ -509,8 +513,8 @@ test('browser tab keeps Markdown import time after autosave, manual save and exp
 test('responsive overflow moves one control at a time using actual available width', () => {
   const fn=html.match(/function applyToolbarOverflow\(\) \{[\s\S]*?\n    \}/);
   assert.ok(fn);
-  const ids=['import-action','export-dropdown','view-dropdown','help-action','theme-toggle'];
-  const widths=[68,80,76,67,68];
+  const ids=['import-action','export-dropdown','theme-toggle','view-dropdown','help-action'];
+  const widths=[68,80,68,76,67];
   const classSet=()=>({
     state:new Set(),
     add(...names){names.forEach(name=>this.state.add(name));},
@@ -550,8 +554,8 @@ test('responsive overflow moves one control at a time using actual available wid
   assert.deepEqual(fit(1050),[]);
   assert.deepEqual(fit(980),[]);
   assert.deepEqual(fit(850),[]);
-  assert.deepEqual(fit(740),['help-action','theme-toggle']);
-  assert.deepEqual(fit(560),['export-dropdown','view-dropdown','help-action','theme-toggle']);
+  assert.deepEqual(fit(740),['view-dropdown','help-action']);
+  assert.deepEqual(fit(560),['export-dropdown','theme-toggle','view-dropdown','help-action']);
   assert.deepEqual(fit(210),ids);
   assert.equal(toolbar.classList.contains('format-compact'),true);
   assert.equal(toolbar.classList.contains('format-scroll'),true);
