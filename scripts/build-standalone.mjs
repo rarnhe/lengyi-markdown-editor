@@ -33,7 +33,20 @@ for(const [id,url,path] of [
   const tag='<script src="'+url+'">';
   const content=path?read(path):readFileSync('i18n.js','utf8');
   replace(tag,'<script id="'+id+'">'+safe(content)+'</script>');
-  replace(tag+'$'+"{'</scr' + 'ipt>'}",expression(id));
+  if(id==='offline-katex'||id==='offline-katex-auto') replace(tag+'
+}
+
+const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
+  for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){
+    try{return name+'\n'+read(name+'/'+file);}catch{}
+  }
+  throw new Error('Missing license '+name);
+}).join('\n\n');
+replace('</head>','<script type="text/plain" id="offline-licenses">'+safe(licenses)+'</script>\n</head>');
+mkdirSync('dist',{recursive:true});
+writeFileSync('dist/markdown-editor.html',html);
+console.log('Standalone HTML bytes:',Buffer.byteLength(html));
++"{'</scr' + 'ipt>'}",expression(id));
 }
 
 const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
