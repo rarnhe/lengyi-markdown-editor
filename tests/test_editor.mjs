@@ -1457,11 +1457,43 @@ test('removed webpage conversion is absent from markup and runtime', () => {
 
 test('standalone builder keeps file-origin image previews on Data URLs', () => {
   const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.match(builder, /function createImageBlobUrl\(dataUrl\)/);
   assert.match(builder, /window\.location\.protocol/);
   assert.match(builder, /protocol !== 'http:' && protocol !== 'https:'/);
-  assert.match(builder, /if \(protocol !== 'http:' && protocol !== 'https:'\) return dataUrl;/);
-  assert.match(builder, /typeof URL\.createObjectURL/);
   assert.match(html, /URL\.createObjectURL\(new Blob\(\[bytes\], \{ type: mime \}\)\)/);
   assert.match(html, /function getMarkdown\(\) \{[\s\S]*?expandImageData\(editor\.value\)/);
+});
+
+test('standalone full build accepts LF and CRLF with flexible function spacing', () => {
+  const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
+  const outputs = [];
+  for (const newline of ['\n', '\r\n']) {
+    const source = html.replace(/function createImageBlobUrl\(dataUrl\) \{/, 'function  createImageBlobUrl ( dataUrl ) {').replace(/\r?\n/g, newline);
+    let output;
+    const fakeRead = (path, encoding) => {
+      if (path === 'markdown-editor.html') return source;
+      if (path === 'i18n.js') return i18n;
+      return encoding ? '/* fixture */' : Buffer.from('fixture');
+    };
+    const context = vm.createContext({
+      readFileSync: fakeRead, writeFileSync(path, value) { output = value; },
+      mkdirSync() {}, join: (...parts) => parts.join('/'),
+      process: { argv: ['', '', 'deps'] }, Buffer, console: { log() {} }
+    });
+    vm.runInContext(builder.replace(/^import .*;\r?$/gm, ''), context);
+    assert.ok(output);
+    const fn = output.match(/function\s+createImageBlobUrl\s*\(\s*dataUrl\s*\)\s*\{[\s\S]*?\n    \}/)[0];
+    for (const protocol of ['file:', 'http:', 'https:']) {
+      let calls = 0;
+      const ctx = vm.createContext({
+        window: { location: { protocol } }, Blob, atob, Uint8Array,
+        URL: { createObjectURL() { calls++; return 'blob:fixture'; } }
+      });
+      const data = 'data:image/png;base64,AA==';
+      const result = vm.runInContext(fn + '\ncreateImageBlobUrl(' + JSON.stringify(data) + ')', ctx);
+      assert.equal(result, protocol === 'file:' ? data : 'blob:fixture');
+      assert.equal(calls, protocol === 'file:' ? 0 : 1);
+    }
+    outputs.push(output);
+  }
+  assert.equal(outputs[0], outputs[1]);
 });
