@@ -1501,3 +1501,16 @@ test('standalone full build accepts LF and CRLF with flexible function spacing',
   }
   assert.equal(outputs[0], outputs[1]);
 });
+
+test('scrolling format toolbar stretches the overflow group and button without clipping its menu', () => {
+  for (const selector of ['\\.more-actions', '#more-dropdown', '#more-toggle']) {
+    assert.match(html, new RegExp('\\.editor-toolbar\\.format-scroll '+selector+' \\{ align-self: stretch; \\}'));
+  }
+  assert.match(html, /#more-dropdown > \.dropdown-menu \{[^}]*overflow: visible;/);
+  assert.match(html, /\.dropdown-menu \{\s*position: absolute;/);
+});
+
+test('help attribution and contact are removed from default markup and all translations', () => {
+  assert.doesNotMatch(html, /lengcp2013/);
+  assert.doesNotMatch(i18n, /lengcp2013/);
+});
