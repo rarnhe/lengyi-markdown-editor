@@ -1457,10 +1457,10 @@ test('removed webpage conversion is absent from markup and runtime', () => {
 
 test('standalone builder keeps file-origin image previews on Data URLs', () => {
   const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.match(builder, /function createImageBlobUrl\\(dataUrl\\)/);
-  assert.match(builder, /window\\.location\\.protocol/);
+  assert.match(builder, /function createImageBlobUrl\(dataUrl\)/);
+  assert.match(builder, /window\.location\.protocol/);
   assert.match(builder, /protocol !== 'http:' && protocol !== 'https:'/);
-  assert.match(builder, /if \\(protocol !== 'http:' && protocol !== 'https:'\\) return dataUrl;/);
-  assert.match(builder, /URL\\.createObjectURL\\(new Blob\\(\\[bytes\\], \\{ type: mime \\}\\)\\)/);
-  assert.match(html, /function getMarkdown\\(\\) \\{[\\s\\S]*?expandImageData\\(editor\\.value\\)/);
+  assert.match(builder, /if \(protocol !== 'http:' && protocol !== 'https:'\) return dataUrl;/);
+  assert.match(builder, /URL\.createObjectURL\(new Blob\(\[bytes\], \{ type: mime \}\)\)/);
+  assert.match(html, /function getMarkdown\(\) \{[\s\S]*?expandImageData\(editor\.value\)/);
 });
