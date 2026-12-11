@@ -19,7 +19,7 @@ const css=read('katex/dist/katex.min.css').replace(/url\(([^)]+)\)/g,(_,u)=>{
 });
 const cssLink='<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">';
 replace(cssLink,'<style id="offline-katex-css">'+css+'</style>');
-const expression=id=>'$'+'{document.getElementById("'+id+'").outerHTML}';
+const expression=id=>String.fromCharCode(36)+'{document.getElementById("'+id+'").outerHTML}';
 replace(cssLink,expression('offline-katex-css'));
 
 for(const [id,url,path] of [
@@ -32,21 +32,11 @@ for(const [id,url,path] of [
 ]){
   const tag='<script src="'+url+'">';
   const content=path?read(path):readFileSync('i18n.js','utf8');
-  replace(tag,'<script id="'+id+'">'+safe(content)+'</script>');
-  if(id==='offline-katex'||id==='offline-katex-auto') replace(tag+'
-}
-
-const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
-  for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){
-    try{return name+'\n'+read(name+'/'+file);}catch{}
+  replace(tag+'</script>','<script id="'+id+'">'+safe(content)+'</script>');
+  if(id==='offline-katex'||id==='offline-katex-auto'){
+    const closingPlaceholder=tag+String.fromCharCode(36)+"{'</scr' + 'ipt>'}";
+    replace(closingPlaceholder,expression(id));
   }
-  throw new Error('Missing license '+name);
-}).join('\n\n');
-replace('</head>','<script type="text/plain" id="offline-licenses">'+safe(licenses)+'</script>\n</head>');
-mkdirSync('dist',{recursive:true});
-writeFileSync('dist/markdown-editor.html',html);
-console.log('Standalone HTML bytes:',Buffer.byteLength(html));
-+"{'</scr' + 'ipt>'}",expression(id));
 }
 
 const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
