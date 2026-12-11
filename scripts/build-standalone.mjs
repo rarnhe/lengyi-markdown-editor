@@ -30,7 +30,7 @@ for(const [id,url,path] of [
   ['offline-mermaid','https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js','mermaid/dist/mermaid.min.js'],
   ['offline-i18n','i18n.js',null]
 ]){
-  const tag='<script src="'+url+'"></script>';
+  const tag='<script src="'+url+'">';
   const content=path?read(path):readFileSync('i18n.js','utf8');
   replace(tag,'<script id="'+id+'">'+safe(content)+'</script>');
   replace(tag+'$'+"{'</scr' + 'ipt>'}",expression(id));
