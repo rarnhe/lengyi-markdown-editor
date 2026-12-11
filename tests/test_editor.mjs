@@ -224,13 +224,14 @@ test('counter counts rendered text, not Markdown syntax, image alt text or Base6
   assert.equal(count('![external](https://example.com/pic.png)', false), 0);
 });
 
-test('public directory and image references are completely removed from both READMEs', () => {
+test('single Chinese README replaces duplicate language files and documents standalone build', () => {
   assert.equal(existsSync('public'), false);
-  for (const filename of ['README.md', 'README.zh.md']) {
-    const readme = readFileSync(filename, 'utf8');
-    assert.doesNotMatch(readme, /public\//, filename);
-    assert.doesNotMatch(readme, /<img\b/i, filename);
-  }
+  assert.equal(existsSync('README.zh.md'), false);
+  const readme = readFileSync('README.md', 'utf8');
+  assert.doesNotMatch(readme, /public\\//);
+  assert.doesNotMatch(readme, /<img\\b/i);
+  assert.match(readme, /构建单文件 HTML/);
+  assert.match(readme, /marked@15\\.0\\.12/);
 });
 
 test('outline extracts headings from Markdown without preview-source mode', () => {
@@ -808,7 +809,7 @@ test('cleaned help content and Chinese README reflect current editor behavior', 
   const readme=readFileSync('README.md','utf8');
   assert.equal(existsSync('README.zh.md'),false);
   assert.doesNotMatch(readme,/视图 → 标准/);
-  assert.match(readme,/独立滚动|滚动/);
+  assert.match(readme,/滚动/);
   assert.match(readme,/marked@15\\.0\\.12/);
   assert.doesNotMatch(html,/--radius-xl:/);
   for (const old of ['仅编辑 / 仅预览','Edit only / Preview only','Nur bearbeiten / Nur Vorschau']) {
@@ -816,7 +817,6 @@ test('cleaned help content and Chinese README reflect current editor behavior', 
   }
   assert.match(i18n,/点击大纲标题可分别将两栏的标题置顶/);
 });
-
 
 test('More menu toggles independently of the footer language menu', () => {
   const start=html.match(/function toggleMoreMenu\(\) \{[\s\S]*?\n    \}/);
