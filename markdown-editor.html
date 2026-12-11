@@ -4755,13 +4755,12 @@ ${'</scr' + 'ipt>'}
       if (layout) {
         const hit = layout.hit(x,y);
         if (referenceLine !== null) {
-          hit.line = referenceLine;
           hit.col = columnHitAtX(referenceLine, x, style, lines);
         }
         return hit;
       }
       const targetLine = referenceLine === null ? line : referenceLine;
-      return { line: targetLine, col: columnHitAtX(targetLine, x, style, lines) };
+      return { line, col: columnHitAtX(targetLine, x, style, lines) };
     }
     function drawColumnSelection() {
       columnOverlay.replaceChildren();
