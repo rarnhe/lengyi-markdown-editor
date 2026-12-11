@@ -5,7 +5,7 @@ const root=process.argv[2];
 if(!root) throw new Error('Usage: node scripts/build-standalone.mjs <node_modules>');
 const read=p=>readFileSync(join(root,p),'utf8');
 const safe=s=>s.replace(/<\/script/gi,'<\\/script');
-let html=readFileSync('markdown-editor.html','utf8');
+let html=readFileSync('markdown-editor.html','utf8').replace(/\r\n?/g,'\n');
 function replace(a,b){
   if(!html.includes(a)) throw new Error('Missing anchor '+a);
   html=html.replace(a,()=>b);
@@ -14,15 +14,13 @@ function replace(a,b){
 // A file:// standalone document has an opaque origin in Chromium. Blob URLs
 // created there become blob:null/... and may not load in the preview. Keep the
 // original data URL in that environment; HTTP(S) previews retain Blob caching.
-replace(`function createImageBlobUrl(dataUrl) {
-      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' ||
-          typeof Blob === 'undefined' || typeof atob !== 'function') return dataUrl;`,
-`function createImageBlobUrl(dataUrl) {
+const imageEntry=/\bfunction\s+createImageBlobUrl\s*\(\s*dataUrl\s*\)\s*\{/g;
+if([...html.matchAll(imageEntry)].length!==1) throw new Error('Expected exactly one createImageBlobUrl function');
+html=html.replace(imageEntry,entry=>entry+`
       const protocol = typeof window !== 'undefined' && window.location
         ? window.location.protocol : '';
       if (protocol !== 'http:' && protocol !== 'https:') return dataUrl;
-      if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function' ||
-          typeof Blob === 'undefined' || typeof atob !== 'function') return dataUrl;`);
+`);
 
 const css=read('katex/dist/katex.min.css').replace(/url\(([^)]+)\)/g,(_,u)=>{
   const p=u.replace(/['"]/g,'');
