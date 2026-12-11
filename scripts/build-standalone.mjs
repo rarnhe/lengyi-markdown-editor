@@ -4,16 +4,16 @@ import {join} from 'node:path';
 const root=process.argv[2];
 if(!root) throw new Error('Usage: node scripts/build-standalone.mjs <node_modules>');
 const read=p=>readFileSync(join(root,p),'utf8');
-const safe=s=>s.replace(/<\\/script/gi,'<\\\\/script');
+const safe=s=>s.replace(/<\/script/gi,'<\\/script');
 let html=readFileSync('markdown-editor.html','utf8');
 function replace(a,b){
   if(!html.includes(a)) throw new Error('Missing anchor '+a);
   html=html.replace(a,()=>b);
 }
 
-const css=read('katex/dist/katex.min.css').replace(/url\\(([^)]+)\\)/g,(_,u)=>{
+const css=read('katex/dist/katex.min.css').replace(/url\(([^)]+)\)/g,(_,u)=>{
   const p=u.replace(/['"]/g,'');
-  if(!/^fonts\\/[\\w.-]+$/.test(p)) throw new Error('Unexpected KaTeX asset: '+p);
+  if(!/^fonts\/[\w.-]+$/.test(p)) throw new Error('Unexpected KaTeX asset: '+p);
   const bytes=readFileSync(join(root,'katex/dist',p)).toString('base64');
   return 'url(data:font/'+p.split('.').pop()+';base64,'+bytes+')';
 });
@@ -35,11 +35,11 @@ for(const [id,url,path] of [
 
 const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
   for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){
-    try{return name+'\\n'+read(name+'/'+file);}catch{}
+    try{return name+'\n'+read(name+'/'+file);}catch{}
   }
   throw new Error('Missing license '+name);
-}).join('\\n\\n');
-replace('</head>','<script type="text/plain" id="offline-licenses">'+safe(licenses)+'</script>\\n</head>');
+}).join('\n\n');
+replace('</head>','<script type="text/plain" id="offline-licenses">'+safe(licenses)+'</script>\n</head>');
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/markdown-editor.html',html);
 console.log('Standalone HTML bytes:',Buffer.byteLength(html));
