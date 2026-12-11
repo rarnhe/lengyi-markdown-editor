@@ -63,6 +63,6 @@ GitHub Actions 会运行同一套测试、构建单文件 HTML，并生成 `test
 
 ---
 
- fork自https://github.com/woyin2024/lengyi-markdown-editor，感谢开发者！
+ fork自https://github.com/woyin2024/lengyi-markdown-editor ，感谢开发者！
 
 
