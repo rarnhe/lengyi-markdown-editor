@@ -4788,8 +4788,9 @@ ${'</scr' + 'ipt>'}
         marker.style.left = (leftPadding + x1 - editor.scrollLeft) + 'px';
         marker.style.width = Math.max(2, x2 - x1) + 'px';
         marker.style.height = lineHeight + 'px';
-        if (area.left !== area.right && !layout) columnOverlay.appendChild(marker);
-        if (area.left !== area.right && layout) {
+        if (dragRange) columnOverlay.appendChild(marker);
+        else if (area.left !== area.right && !layout) columnOverlay.appendChild(marker);
+        else if (area.left !== area.right && layout) {
           const a=layout.point(row,area.left), b=layout.point(row,area.right);
           if (a.y===b.y) {marker.style.left=(leftPadding+a.x-editor.scrollLeft)+'px';marker.style.width=Math.max(2,b.x-a.x)+'px';columnOverlay.appendChild(marker);}
         }
@@ -4944,6 +4945,7 @@ ${'</scr' + 'ipt>'}
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
         event.preventDefault();
         if (columnMultiCaret && !event.shiftKey) {
+          if (columnDragRanges) { columnCarets=columnDragRanges.map(range=>range.end); columnDragRanges=null; }
           const area = columnBounds();
           let col = columnHead.col;
           let top = area.top, bottom = area.bottom;
@@ -5010,7 +5012,7 @@ ${'</scr' + 'ipt>'}
     function handleColumnCopy(event) {
       if (!columnMode || !event.clipboardData) return;
       const bounds = columnBounds();
-      if (bounds.left === bounds.right) return;
+      if (!columnDragRanges && bounds.left === bounds.right) return;
       event.preventDefault();
       event.clipboardData.setData('text/plain', columnSelectionText());
     }
@@ -5019,7 +5021,7 @@ ${'</scr' + 'ipt>'}
       event.preventDefault();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       const bounds=columnBounds();
-      if (bounds.left===bounds.right || columnCarets) return;
+      if ((!columnDragRanges && bounds.left===bounds.right) || columnCarets) return;
       const selected=columnSelectionText();
       if (replaceColumnSelection('',true)) event.clipboardData.setData('text/plain',selected);
     }
