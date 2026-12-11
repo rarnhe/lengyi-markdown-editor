@@ -295,6 +295,29 @@ test('successive input and paste retain independent caret positions without padd
   key(api,'Backspace');
   assert.equal(editor.value,'abcdQRef\nxQR\nQR\nuvwxQRyz');
 });
+
+test('mouse drag resolves each row by measured pixel position, not shared character count',()=>{
+  const {api,editor,ctx}=harness('aWWWWWW\\nWWWWWWWW\\niiiiiiiiiiii');
+  vm.runInContext("columnContext.measureText = text => ({width:[...String(text)].reduce((n,ch)=>n+({a:4,W:12,i:3}[ch]||8),0)})",ctx);
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:90,clientY:152,preventDefault(){}});
+  api.handleColumnMouseUp();
+  assert.equal(api.columnSelectionText(),'WW\\nWW\\niiiiiiii');
+});
+
+test('a short anchor row does not clamp a rightward rectangular drag',()=>{
+  const {api,editor}=harness('x\\nabcdefghij\\n1234567890');
+  api.setColumnMode(true);
+  api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:106,clientY:152,preventDefault(){}});
+  api.handleColumnMouseUp();
+  assert.equal(api.columnBounds().bottom,2);
+  assert.equal(api.columnSelectionText(),'\\nabcd\\n1234');
+  assert.equal(api.replaceColumnSelection('Q'),true);
+  assert.equal(editor.value,'xQ\\nQefghij\\nQ567890');
+});
+
 test('cut copies rectangular text and deletes it in one transaction',()=>{
   const {api,editor,listeners,counters}=harness('abcd\nwxyz\n1234');
   api.setColumnMode(true);
