@@ -4722,6 +4722,24 @@ ${'</scr' + 'ipt>'}
       }
       return columnLayoutCache={signature,mirror,point,hit};
     }
+    // Resolve a pointer X coordinate independently on each logical row.
+    // Range geometry is the source of truth; canvas measurement is the fallback.
+    function columnHitAtX(row, x, style, lines = columnLines()) {
+      const line = lines[row] || '';
+      const layout = columnLayout(style, lines);
+      const widthAt = col => layout
+        ? layout.point(row, col).x
+        : columnTextWidth(line.slice(0, col), style);
+      let low = 0, high = line.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (widthAt(mid) < x) low = mid + 1;
+        else high = mid;
+      }
+      if (low > 0 && Math.abs(widthAt(low - 1) - x) <= Math.abs(widthAt(low) - x)) low--;
+      return low;
+    }
+
     function columnPointFromMouse(event, referenceLine = null) {
       const style = columnFont();
       const bounds = editor.getBoundingClientRect();
@@ -4735,23 +4753,13 @@ ${'</scr' + 'ipt>'}
       if (layout) {
         const hit = layout.hit(x,y);
         if (referenceLine !== null) {
-          const anchor = layout.point(referenceLine,columnAnchor.col);
-          hit.col = layout.hit(x,anchor.y + lineHeight/2).col;
+          hit.line = referenceLine;
+          hit.col = columnHitAtX(referenceLine, x, style, lines);
         }
         return hit;
       }
-      let low = 0, high = row.length;
-      while (low < high) {
-        const mid = Math.floor((low + high + 1) / 2);
-        if (columnTextWidth(row.slice(0, mid), style) <= x) low = mid;
-        else high = mid - 1;
-      }
-      if (low < row.length) {
-        const before = columnTextWidth(row.slice(0, low), style);
-        const after = columnTextWidth(row.slice(0, low + 1), style);
-        if (x > (before + after) / 2) low++;
-      }
-      return { line, col: low };
+      const targetLine = referenceLine === null ? line : referenceLine;
+      return { line: targetLine, col: columnHitAtX(targetLine, x, style, lines) };
     }
     function drawColumnSelection() {
       columnOverlay.replaceChildren();
