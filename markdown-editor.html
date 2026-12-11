@@ -160,6 +160,11 @@
     .editor-toolbar.format-scroll .format-group {
       flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin;
     }
+    /* Match the scrollable group's outer height, including its scrollbar.
+       Keep the overflow menu outside the scroll container. */
+    .editor-toolbar.format-scroll .more-actions { align-self: stretch; }
+    .editor-toolbar.format-scroll #more-dropdown { align-self: stretch; }
+    .editor-toolbar.format-scroll #more-toggle { align-self: stretch; }
     .dropdown {
       position: relative;
       display: inline-flex;
@@ -1377,7 +1382,6 @@
 
         <p><b>常用快捷键</b>：<code>Ctrl+S</code> 保存／覆盖，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
 
-        <p style="color:var(--text-muted);font-size:12px;">本编辑器由「沃垠AI」主理人冷逸开发，功能建议请联系微信：lengcp2013</p>
       </div>
       <div class="modal-footer">
         <button onclick="closeHelp()" class="primary" data-i18n="helpOk">知道了</button>
