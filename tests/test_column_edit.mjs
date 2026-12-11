@@ -310,12 +310,12 @@ test('a short anchor row does not clamp a rightward rectangular drag',()=>{
   const {api,editor}=harness('x\\nabcdefghij\\n1234567890');
   api.setColumnMode(true);
   api.handleColumnMouseDown({button:0,clientX:66,clientY:112,preventDefault(){}});
-  api.handleColumnMouseMove({clientX:106,clientY:152,preventDefault(){}});
+  api.handleColumnMouseMove({clientX:98,clientY:152,preventDefault(){}});
   api.handleColumnMouseUp();
   assert.equal(api.columnBounds().bottom,2);
-  assert.equal(api.columnSelectionText(),'\\nabcd\\n1234');
+  assert.equal(api.columnSelectionText(),'\\nbcde\\n2345');
   assert.equal(api.replaceColumnSelection('Q'),true);
-  assert.equal(editor.value,'xQ\\nQefghij\\nQ567890');
+  assert.equal(editor.value,'xQ\\naQfghij\\n1Q67890');
 });
 
 test('cut copies rectangular text and deletes it in one transaction',()=>{
