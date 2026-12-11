@@ -1245,6 +1245,7 @@
             <div class="dropdown-item" onclick="openExportImageModal(); closeExportMenu();" data-i18n="exportImage">导出图片 (.png)</div>
           </div>
         </div>
+        <button type="button" id="theme-toggle" onclick="toggleTheme()" title="夜间"><svg class="icon"><use href="#icon-moon"></use></svg> <span id="theme-label">夜间</span></button>
         <div class="dropdown" id="view-dropdown">
           <button onclick="toggleViewMenu()" data-i18n-title="view" title="视图布局"><svg class="icon"><use href="#icon-layout"></use></svg> <span data-i18n="view">视图</span> <svg class="icon icon-sm view-inline-chevron"><use href="#icon-chevron-down"></use></svg><svg class="icon icon-sm view-overflow-chevron"><use href="#icon-chevron-left"></use></svg></button>
           <div class="dropdown-menu" id="view-menu">
@@ -1253,7 +1254,6 @@
           </div>
         </div>
         <button type="button" id="help-action" onclick="openHelp()" data-i18n-title="helpTitle"><svg class="icon"><use href="#icon-help"></use></svg> <span data-i18n="help">帮助</span></button>
-        <button type="button" id="theme-toggle" onclick="toggleTheme()" title="夜间"><svg class="icon"><use href="#icon-moon"></use></svg> <span id="theme-label">夜间</span></button>
       </div>
       <div class="more-actions" id="more-actions" hidden>
         <div class="dropdown" id="more-dropdown">
@@ -1923,7 +1923,7 @@
 
     // Measure the real toolbar's rendered content. Keep the formatting group and ⋮
     // on a single row, moving rightmost controls one at a time, only when necessary.
-    const toolbarActionIds = ['import-action', 'export-dropdown', 'view-dropdown', 'help-action', 'theme-toggle'];
+    const toolbarActionIds = ['import-action', 'export-dropdown', 'theme-toggle', 'view-dropdown', 'help-action'];
     let toolbarLayoutBusy = false;
     function applyToolbarOverflow() {
       if (toolbarLayoutBusy) return;
@@ -2910,7 +2910,7 @@
           text += ' ' + (node.textContent || '');
         });
       });
-      const count = Array.from(text.replace(/\s/g, '')).length;
+      const count = (text.match(/[A-Za-z]+|[^A-Za-z\s]/gu) || []).length;
       wordCount.textContent = t('wordCount', count);
     }
 
