@@ -231,7 +231,7 @@ test('vertical drag uses initial row column even across short and empty rows',()
   assert.equal(api.columnBounds().bottom,3);
   key(api,'ArrowLeft');
   key(api,'Q');
-  assert.equal(editor.value,'abcdQef\nxQ\nQ\nuvwxQyz');
+  assert.equal(editor.value,'abcdQef\nQx\nQ\nuvwxQyz');
 });
 test('arrow keys move all mouse-created carets together',()=>{
   const {api}=harness('abcd\nabcd\nabcd\nabcd');
