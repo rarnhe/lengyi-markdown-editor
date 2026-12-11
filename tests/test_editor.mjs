@@ -132,7 +132,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   const src=toolbar[1];
   const keys=['data-i18n="mermaid"','id="toolbar-utilities"',
     'id="import-action"','id="export-dropdown"',
-    'id="view-dropdown"','id="help-action"','id="theme-toggle"'];
+    'id="theme-toggle"','id="view-dropdown"','id="help-action"'];
   let previous=-1;
   for (const key of keys) {
     const next=src.indexOf(key,previous+1);
@@ -214,7 +214,11 @@ test('counter counts rendered text, not Markdown syntax, image alt text or Base6
     return Number(context.wordCount.textContent);
   };
   assert.equal(count(''), 0);
-  assert.equal(count('Hello **world**'.replace(/\*\*/g, '')), 10);
+  assert.equal(count('Hello **world**'.replace(/\*\*/g, '')), 2);
+  assert.equal(count('你好 Hello world'), 4);
+  assert.equal(count('中文English混排'), 5);
+  assert.equal(count('one\tTWO\nthree'), 3);
+  assert.equal(count('Hello, world! 123'), 7);
   assert.equal(count('一级标题\n加粗链接'), 8);
   assert.equal(count('你好 🌟'), 3);
   assert.equal(count('正文'), 2); // an image adds no text nodes
@@ -224,13 +228,14 @@ test('counter counts rendered text, not Markdown syntax, image alt text or Base6
   assert.equal(count('![external](https://example.com/pic.png)', false), 0);
 });
 
-test('public directory and image references are completely removed from both READMEs', () => {
+test('single Chinese README replaces duplicate language files and documents standalone build', () => {
   assert.equal(existsSync('public'), false);
-  for (const filename of ['README.md', 'README.zh.md']) {
-    const readme = readFileSync(filename, 'utf8');
-    assert.doesNotMatch(readme, /public\//, filename);
-    assert.doesNotMatch(readme, /<img\b/i, filename);
-  }
+  assert.equal(existsSync('README.zh.md'), false);
+  const readme = readFileSync('README.md', 'utf8');
+  assert.equal(readme.includes('public/'), false);
+  assert.equal(readme.includes('<img'), false);
+  assert.match(readme, /构建单文件 HTML/);
+  assert.ok(readme.includes('marked@15.0.12'));
 });
 
 test('outline extracts headings from Markdown without preview-source mode', () => {
@@ -508,8 +513,8 @@ test('browser tab keeps Markdown import time after autosave, manual save and exp
 test('responsive overflow moves one control at a time using actual available width', () => {
   const fn=html.match(/function applyToolbarOverflow\(\) \{[\s\S]*?\n    \}/);
   assert.ok(fn);
-  const ids=['import-action','export-dropdown','view-dropdown','help-action','theme-toggle'];
-  const widths=[68,80,76,67,68];
+  const ids=['import-action','export-dropdown','theme-toggle','view-dropdown','help-action'];
+  const widths=[68,80,68,76,67];
   const classSet=()=>({
     state:new Set(),
     add(...names){names.forEach(name=>this.state.add(name));},
@@ -549,8 +554,8 @@ test('responsive overflow moves one control at a time using actual available wid
   assert.deepEqual(fit(1050),[]);
   assert.deepEqual(fit(980),[]);
   assert.deepEqual(fit(850),[]);
-  assert.deepEqual(fit(740),['help-action','theme-toggle']);
-  assert.deepEqual(fit(560),['export-dropdown','view-dropdown','help-action','theme-toggle']);
+  assert.deepEqual(fit(740),['view-dropdown','help-action']);
+  assert.deepEqual(fit(560),['export-dropdown','theme-toggle','view-dropdown','help-action']);
   assert.deepEqual(fit(210),ids);
   assert.equal(toolbar.classList.contains('format-compact'),true);
   assert.equal(toolbar.classList.contains('format-scroll'),true);
@@ -804,19 +809,18 @@ test('standard-mode outline aligns both headings without cross-pane correction',
   assert.doesNotMatch(fn[0],/suppressScrollSync|waitForOutlineNavigation|outlineNavigationActive/);
 });
 
-test('cleaned help content and documentation reflect the current menu and wheel navigation', () => {
-  const zh=readFileSync('README.zh.md','utf8');
-  const en=readFileSync('README.md','utf8');
-  assert.doesNotMatch(zh,/视图 → 标准/);
-  assert.match(zh,/独立滚动位置|独立滚动/);
-  assert.match(en,/independent scrolling/);
+test('cleaned help content and Chinese README reflect current editor behavior', () => {
+  const readme=readFileSync('README.md','utf8');
+  assert.equal(existsSync('README.zh.md'),false);
+  assert.doesNotMatch(readme,/视图 → 标准/);
+  assert.match(readme,/滚动/);
+  assert.ok(readme.includes('marked@15.0.12'));
   assert.doesNotMatch(html,/--radius-xl:/);
   for (const old of ['仅编辑 / 仅预览','Edit only / Preview only','Nur bearbeiten / Nur Vorschau']) {
     assert.equal(i18n.includes(old),false,old);
   }
   assert.match(i18n,/点击大纲标题可分别将两栏的标题置顶/);
 });
-
 
 test('More menu toggles independently of the footer language menu', () => {
   const start=html.match(/function toggleMoreMenu\(\) \{[\s\S]*?\n    \}/);
@@ -1450,7 +1454,50 @@ test('removed webpage conversion is absent from markup and runtime', () => {
   assert.doesNotMatch(i18n, /web-to-md-proxy\.py|webToMd:/);
   assert.doesNotMatch(html, /\bfetch\s*\(|\b(?:fetchedHtml|fetchUrl|extractMeta|extractMainContent|stripUnwantedElements|htmlToMarkdown|convertTable|convertAndInsert|toggleProxyInput)\b|allorigins\.win|api\.codetabs\.com|8765/);
   assert.doesNotMatch(i18n, /\b(?:urlStatusLocalSuccess|urlStatusPublicSuccess|useProxy|proxyPlaceholder|convertInsert)\s*:/);
-  for (const path of ['README.md', 'README.zh.md']) {
-    assert.doesNotMatch(readFileSync(path, 'utf8'), /web-to-md-proxy\.py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
+  assert.equal(existsSync('README.zh.md'), false);
+  assert.doesNotMatch(readFileSync('README.md', 'utf8'), /web-to-md-proxy[.]py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
+});
+
+
+test('standalone builder keeps file-origin image previews on Data URLs', () => {
+  const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
+  assert.match(builder, /window\.location\.protocol/);
+  assert.match(builder, /protocol !== 'http:' && protocol !== 'https:'/);
+  assert.match(html, /URL\.createObjectURL\(new Blob\(\[bytes\], \{ type: mime \}\)\)/);
+  assert.match(html, /function getMarkdown\(\) \{[\s\S]*?expandImageData\(editor\.value\)/);
+});
+
+test('standalone full build accepts LF and CRLF with flexible function spacing', () => {
+  const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
+  const outputs = [];
+  for (const newline of ['\n', '\r\n']) {
+    const source = html.replace(/function createImageBlobUrl\(dataUrl\) \{/, 'function  createImageBlobUrl ( dataUrl ) {').replace(/\r?\n/g, newline);
+    let output;
+    const fakeRead = (path, encoding) => {
+      if (path === 'markdown-editor.html') return source;
+      if (path === 'i18n.js') return i18n;
+      return encoding ? '/* fixture */' : Buffer.from('fixture');
+    };
+    const context = vm.createContext({
+      readFileSync: fakeRead, writeFileSync(path, value) { output = value; },
+      mkdirSync() {}, join: (...parts) => parts.join('/'),
+      process: { argv: ['', '', 'deps'] }, Buffer, console: { log() {} }
+    });
+    vm.runInContext(builder.replace(/^import .*;\r?$/gm, ''), context);
+    assert.ok(output);
+    const fn = output.match(/function\s+createImageBlobUrl\s*\(\s*dataUrl\s*\)\s*\{[\s\S]*?\n    \}/)[0];
+    for (const protocol of ['file:', 'http:', 'https:']) {
+      let calls = 0;
+      const ctx = vm.createContext({
+        window: { location: { protocol } }, Blob, atob, Uint8Array,
+        URL: { createObjectURL() { calls++; return 'blob:fixture'; } }
+      });
+      const data = 'data:image/png;base64,AA==';
+      const result = vm.runInContext(fn + '\ncreateImageBlobUrl(' + JSON.stringify(data) + ')', ctx);
+      assert.equal(result, protocol === 'file:' ? data : 'blob:fixture');
+      assert.equal(calls, protocol === 'file:' ? 0 : 1);
+    }
+    outputs.push(output);
   }
+  assert.equal(outputs[0], outputs[1]);
 });

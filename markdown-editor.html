@@ -1245,6 +1245,7 @@
             <div class="dropdown-item" onclick="openExportImageModal(); closeExportMenu();" data-i18n="exportImage">导出图片 (.png)</div>
           </div>
         </div>
+        <button type="button" id="theme-toggle" onclick="toggleTheme()" title="夜间"><svg class="icon"><use href="#icon-moon"></use></svg> <span id="theme-label">夜间</span></button>
         <div class="dropdown" id="view-dropdown">
           <button onclick="toggleViewMenu()" data-i18n-title="view" title="视图布局"><svg class="icon"><use href="#icon-layout"></use></svg> <span data-i18n="view">视图</span> <svg class="icon icon-sm view-inline-chevron"><use href="#icon-chevron-down"></use></svg><svg class="icon icon-sm view-overflow-chevron"><use href="#icon-chevron-left"></use></svg></button>
           <div class="dropdown-menu" id="view-menu">
@@ -1253,7 +1254,6 @@
           </div>
         </div>
         <button type="button" id="help-action" onclick="openHelp()" data-i18n-title="helpTitle"><svg class="icon"><use href="#icon-help"></use></svg> <span data-i18n="help">帮助</span></button>
-        <button type="button" id="theme-toggle" onclick="toggleTheme()" title="夜间"><svg class="icon"><use href="#icon-moon"></use></svg> <span id="theme-label">夜间</span></button>
       </div>
       <div class="more-actions" id="more-actions" hidden>
         <div class="dropdown" id="more-dropdown">
@@ -1923,7 +1923,7 @@
 
     // Measure the real toolbar's rendered content. Keep the formatting group and ⋮
     // on a single row, moving rightmost controls one at a time, only when necessary.
-    const toolbarActionIds = ['import-action', 'export-dropdown', 'view-dropdown', 'help-action', 'theme-toggle'];
+    const toolbarActionIds = ['import-action', 'export-dropdown', 'theme-toggle', 'view-dropdown', 'help-action'];
     let toolbarLayoutBusy = false;
     function applyToolbarOverflow() {
       if (toolbarLayoutBusy) return;
@@ -2910,7 +2910,7 @@
           text += ' ' + (node.textContent || '');
         });
       });
-      const count = Array.from(text.replace(/\s/g, '')).length;
+      const count = (text.match(/[A-Za-z]+|[^A-Za-z\s]/gu) || []).length;
       wordCount.textContent = t('wordCount', count);
     }
 
@@ -4628,6 +4628,8 @@ ${'</scr' + 'ipt>'}
     let columnPointerDown = false;
     let columnMultiCaret = false;
     let columnCarets = null;
+    let columnDragRanges = null;
+    let columnMouseAnchorX = 0;
     let columnMouseX = 0;
     let columnAnchor = { line: 0, col: 0 };
     let columnHead = { line: 0, col: 0 };
@@ -4714,14 +4716,30 @@ ${'</scr' + 'ipt>'}
         const row=lo, length=rows[row].length;
         const h=parseFloat(style.lineHeight)||20;
         let a=0,b=length;
-        while(a<b){const mid=Math.floor((a+b)/2),p=point(row,mid);
-          if(p.y+h/2<y || (Math.abs(p.y+h/2-y)<h/2 && p.x<x)) a=mid+1; else b=mid;}
-        if(a>0){const p=point(row,a),q=point(row,a-1);
-          if(Math.abs(q.y+h/2-y)<h/2 && (Math.abs(p.y-q.y)>h/2 || Math.abs(q.x-x)<Math.abs(p.x-x))) a--;}
+        while(a<b){const mid=Math.floor((a+b)/2); if(point(row,mid).x<x) a=mid+1; else b=mid;}
+        if(a>0 && Math.abs(point(row,a-1).x-x)<=Math.abs(point(row,a).x-x)) a--;
         return {line:row,col:a};
       }
       return columnLayoutCache={signature,mirror,point,hit};
     }
+    // Resolve a pointer X coordinate independently on each logical row.
+    // Range geometry is the source of truth; canvas measurement is the fallback.
+    function columnHitAtX(row, x, style, lines = columnLines()) {
+      const line = lines[row] || '';
+      const layout = columnLayout(style, lines);
+      const widthAt = col => layout
+        ? layout.point(row, col).x
+        : columnTextWidth(line.slice(0, col), style);
+      let low = 0, high = line.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (widthAt(mid) < x) low = mid + 1;
+        else high = mid;
+      }
+      if (low > 0 && Math.abs(widthAt(low - 1) - x) <= Math.abs(widthAt(low) - x)) low--;
+      return low;
+    }
+
     function columnPointFromMouse(event, referenceLine = null) {
       const style = columnFont();
       const bounds = editor.getBoundingClientRect();
@@ -4735,23 +4753,12 @@ ${'</scr' + 'ipt>'}
       if (layout) {
         const hit = layout.hit(x,y);
         if (referenceLine !== null) {
-          const anchor = layout.point(referenceLine,columnAnchor.col);
-          hit.col = layout.hit(x,anchor.y + lineHeight/2).col;
+          hit.col = columnHitAtX(referenceLine, x, style, lines);
         }
         return hit;
       }
-      let low = 0, high = row.length;
-      while (low < high) {
-        const mid = Math.floor((low + high + 1) / 2);
-        if (columnTextWidth(row.slice(0, mid), style) <= x) low = mid;
-        else high = mid - 1;
-      }
-      if (low < row.length) {
-        const before = columnTextWidth(row.slice(0, low), style);
-        const after = columnTextWidth(row.slice(0, low + 1), style);
-        if (x > (before + after) / 2) low++;
-      }
-      return { line, col: low };
+      const targetLine = referenceLine === null ? line : referenceLine;
+      return { line, col: columnHitAtX(targetLine, x, style, lines) };
     }
     function drawColumnSelection() {
       columnOverlay.replaceChildren();
@@ -4766,20 +4773,22 @@ ${'</scr' + 'ipt>'}
       // Do not create DOM nodes for rows outside the visible viewport.
       for (let row = area.top; row <= Math.min(area.bottom, lines.length - 1); row++) {
         const line = lines[row];
-        const col = columnCarets ? columnCarets[row-area.top] : columnHead.col;
+        const dragRange = columnDragRanges?.[row-area.top];
+        const col = columnCarets ? columnCarets[row-area.top] : (dragRange ? dragRange.end : columnHead.col);
         const pos = layout ? layout.point(row,col) : {x:columnTextWidth(line.slice(0,Math.min(col,line.length)),style),y:row*lineHeight};
         const top = topPadding + pos.y - editor.scrollTop;
         if (top + lineHeight < 0 || top > editor.clientHeight) continue;
-        const x1 = columnTextWidth(line.slice(0, Math.min(area.left, line.length)), style);
-        const x2 = columnTextWidth(line.slice(0, Math.min(area.right, line.length)), style);
+        const x1 = dragRange ? (layout ? layout.point(row,Math.min(dragRange.start,dragRange.end)).x : columnTextWidth(line.slice(0,Math.min(dragRange.start,dragRange.end)),style)) : columnTextWidth(line.slice(0, Math.min(area.left, line.length)), style);
+        const x2 = dragRange ? (layout ? layout.point(row,Math.max(dragRange.start,dragRange.end)).x : columnTextWidth(line.slice(0,Math.max(dragRange.start,dragRange.end)),style)) : columnTextWidth(line.slice(0, Math.min(area.right, line.length)), style);
         const marker = document.createElement('div');
         marker.className = 'column-selection-row';
         marker.style.top = top + 'px';
         marker.style.left = (leftPadding + x1 - editor.scrollLeft) + 'px';
         marker.style.width = Math.max(2, x2 - x1) + 'px';
         marker.style.height = lineHeight + 'px';
-        if (area.left !== area.right && !layout) columnOverlay.appendChild(marker);
-        if (area.left !== area.right && layout) {
+        if (dragRange) columnOverlay.appendChild(marker);
+        else if (area.left !== area.right && !layout) columnOverlay.appendChild(marker);
+        else if (area.left !== area.right && layout) {
           const a=layout.point(row,area.left), b=layout.point(row,area.right);
           if (a.y===b.y) {marker.style.left=(leftPadding+a.x-editor.scrollLeft)+'px';marker.style.width=Math.max(2,b.x-a.x)+'px';columnOverlay.appendChild(marker);}
         }
@@ -4794,6 +4803,7 @@ ${'</scr' + 'ipt>'}
     function setColumnMode(enabled) {
       columnMode = enabled;
       columnCarets = null;
+      columnDragRanges = null;
       if (!enabled && columnLayoutCache) {columnLayoutCache.mirror.remove();columnLayoutCache=null;}
       columnDragging = false;
       columnPointerDown = false;
@@ -4810,7 +4820,7 @@ ${'</scr' + 'ipt>'}
       const lines = columnLines();
       const bounds = columnBounds();
       return lines.slice(bounds.top, bounds.bottom + 1)
-        .map(line => expandImageData(line.slice(bounds.left, bounds.right))).join('\n');
+        .map((line,index) => { const range=columnDragRanges?.[index]; return expandImageData(line.slice(range ? Math.min(range.start,range.end) : bounds.left, range ? Math.max(range.start,range.end) : bounds.right)); }).join('\n');
     }
     function columnTouchesMarker(line, start, end) {
       if (!imageDataCollapsed) return false;
@@ -4838,8 +4848,9 @@ ${'</scr' + 'ipt>'}
         const row = bounds.top + i;
         while (row >= updated.length) updated.push('');
         const original = updated[row];
-        let start = Math.min(columnCarets?.[i] ?? bounds.left, original.length);
-        let end = Math.min(columnCarets?.[i] ?? bounds.right, original.length);
+        const dragRange=columnDragRanges?.[i];
+        let start = Math.min(dragRange ? Math.min(dragRange.start,dragRange.end) : (columnCarets?.[i] ?? bounds.left), original.length);
+        let end = Math.min(dragRange ? Math.max(dragRange.start,dragRange.end) : (columnCarets?.[i] ?? bounds.right), original.length);
         if (start === end && direction === 'Backspace') start = Math.max(0,start-1);
         if (start === end && direction === 'Delete') end = Math.min(original.length,end+1);
         // If a folded Base64 marker is touched, abort the whole transaction.
@@ -4860,6 +4871,7 @@ ${'</scr' + 'ipt>'}
       recordHistory();
       columnMultiCaret = true;
       columnCarets = nextCarets;
+      columnDragRanges = null;
       columnAnchor = { line: bounds.top, col: widest };
       columnHead = { line: bounds.top + count - 1, col: widest };
       const offset = columnOffset({line:columnHead.line,col:nextCarets[nextCarets.length-1]}, updated);
@@ -4874,6 +4886,9 @@ ${'</scr' + 'ipt>'}
       event.preventDefault();
       columnAnchor = columnPointFromMouse(event);
       columnCarets = null;
+      columnDragRanges = null;
+      const bounds=editor.getBoundingClientRect();
+      columnMouseAnchorX=event.clientX-bounds.left+editor.scrollLeft-parseFloat(columnFont().paddingLeft||0);
       columnMouseX = event.clientX;
       columnMultiCaret = false;
       columnHead = { ...columnAnchor };
@@ -4890,6 +4905,12 @@ ${'</scr' + 'ipt>'}
       event.preventDefault();
       columnHead = columnPointFromMouse(event, columnAnchor.line);
       if (Math.abs(event.clientX - columnMouseX) < 3) columnHead.col = columnAnchor.col;
+      const style=columnFont(), lines=columnLines(), bounds=editor.getBoundingClientRect();
+      const targetX=event.clientX-bounds.left+editor.scrollLeft-parseFloat(style.paddingLeft||0);
+      const top=Math.min(columnAnchor.line,columnHead.line), bottom=Math.max(columnAnchor.line,columnHead.line);
+      columnDragRanges=[];
+      for(let row=top;row<=bottom;row++) columnDragRanges.push({start:columnHitAtX(row,columnMouseAnchorX,style,lines),end:columnHitAtX(row,targetX,style,lines)});
+      columnHead.col=columnDragRanges[columnDragRanges.length-1]?.end ?? columnHead.col;
       drawColumnSelection();
     }
     function handleColumnMouseUp() {
@@ -4922,6 +4943,7 @@ ${'</scr' + 'ipt>'}
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
         event.preventDefault();
         if (columnMultiCaret && !event.shiftKey) {
+          if (columnDragRanges) { columnCarets=columnDragRanges.map(range=>range.end); columnDragRanges=null; }
           const area = columnBounds();
           let col = columnHead.col;
           let top = area.top, bottom = area.bottom;
@@ -4988,7 +5010,7 @@ ${'</scr' + 'ipt>'}
     function handleColumnCopy(event) {
       if (!columnMode || !event.clipboardData) return;
       const bounds = columnBounds();
-      if (bounds.left === bounds.right) return;
+      if (!columnDragRanges && bounds.left === bounds.right) return;
       event.preventDefault();
       event.clipboardData.setData('text/plain', columnSelectionText());
     }
@@ -4997,7 +5019,7 @@ ${'</scr' + 'ipt>'}
       event.preventDefault();
       if (event.stopImmediatePropagation) event.stopImmediatePropagation();
       const bounds=columnBounds();
-      if (bounds.left===bounds.right || columnCarets) return;
+      if ((!columnDragRanges && bounds.left===bounds.right) || columnCarets) return;
       const selected=columnSelectionText();
       if (replaceColumnSelection('',true)) event.clipboardData.setData('text/plain',selected);
     }
