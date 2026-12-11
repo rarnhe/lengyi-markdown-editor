@@ -568,7 +568,7 @@ const i18n = {
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
-<p style="color:var(--text-muted);font-size:12px;">本エディタは「沃垠AI」の主理人である冷逸（Leng Yi）によって開発されました。機能提案は WeChat: lengcp2013 まで</p>`,
+`,
     welcomeDoc: '# Markdown エディタへようこそ\n\n左側に Markdown を入力すると、右側に**リアルタイムプレビュー**が表示されます。\n\n## 機能\n\n- ブラウザのローカルに自動保存\n- `.md` ファイルのインポート / エクスポート\n- Alt+Shift: column editing\n- ショートカット：Ctrl+S で Markdown をダウンロード\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'ファイル名',
     openTime: '起動時刻：{0}',
