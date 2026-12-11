@@ -1461,6 +1461,7 @@ test('standalone builder keeps file-origin image previews on Data URLs', () => {
   assert.match(builder, /window\.location\.protocol/);
   assert.match(builder, /protocol !== 'http:' && protocol !== 'https:'/);
   assert.match(builder, /if \(protocol !== 'http:' && protocol !== 'https:'\) return dataUrl;/);
-  assert.match(builder, /typeof URL\.createObjectURL/);\n  assert.match(html, /URL\.createObjectURL\(new Blob\(\[bytes\], \{ type: mime \}\)\)/);
+  assert.match(builder, /typeof URL\.createObjectURL/);
+  assert.match(html, /URL\.createObjectURL\(new Blob\(\[bytes\], \{ type: mime \}\)\)/);
   assert.match(html, /function getMarkdown\(\) \{[\s\S]*?expandImageData\(editor\.value\)/);
 });
