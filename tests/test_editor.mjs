@@ -131,7 +131,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   assert.ok(toolbar);
   const src=toolbar[1];
   const keys=['data-i18n="mermaid"','id="toolbar-utilities"',
-    'id="import-action"','id="export-dropdown"','id="web-to-md-action"',
+    'id="import-action"','id="export-dropdown"',
     'id="view-dropdown"','id="help-action"','id="theme-toggle"'];
   let previous=-1;
   for (const key of keys) {
@@ -508,9 +508,8 @@ test('browser tab keeps Markdown import time after autosave, manual save and exp
 test('responsive overflow moves one control at a time using actual available width', () => {
   const fn=html.match(/function applyToolbarOverflow\(\) \{[\s\S]*?\n    \}/);
   assert.ok(fn);
-  const ids=['import-action','export-dropdown','web-to-md-action',
-    'view-dropdown','help-action','theme-toggle'];
-  const widths=[68,80,110,76,67,68];
+  const ids=['import-action','export-dropdown','view-dropdown','help-action','theme-toggle'];
+  const widths=[68,80,76,67,68];
   const classSet=()=>({
     state:new Set(),
     add(...names){names.forEach(name=>this.state.add(name));},
@@ -549,10 +548,9 @@ test('responsive overflow moves one control at a time using actual available wid
   assert.deepEqual(inline.items.map(x=>x.id),ids);
   assert.deepEqual(fit(1050),[]);
   assert.deepEqual(fit(980),[]);
-  assert.deepEqual(fit(850),['help-action','theme-toggle']);
-  assert.deepEqual(fit(740),['view-dropdown','help-action','theme-toggle']);
-  assert.deepEqual(fit(560),['export-dropdown','web-to-md-action','view-dropdown',
-    'help-action','theme-toggle']);
+  assert.deepEqual(fit(850),[]);
+  assert.deepEqual(fit(740),['help-action','theme-toggle']);
+  assert.deepEqual(fit(560),['export-dropdown','view-dropdown','help-action','theme-toggle']);
   assert.deepEqual(fit(210),ids);
   assert.equal(toolbar.classList.contains('format-compact'),true);
   assert.equal(toolbar.classList.contains('format-scroll'),true);
@@ -1135,7 +1133,7 @@ test('clicking inline Language must not be closed by the inactive More menu', ()
 
 test('editor collapse hides scrollable textarea exactly as outline collapse hides its list', () => {
   assert.match(html,/\.outline-pane\.collapsed \.outline-list \{ display: none; \}/);
-  assert.match(html,/\.editor-pane\.collapsed #editor \{ display: none; \}/);
+  assert.match(html,/\.editor-pane\.collapsed \.editor-textarea-wrap \{ display: none; \}/);
   const editorPane=html.match(/<div class="pane editor-pane">([\s\S]*?)<div class="resizer"/);
   const outlinePane=html.match(/<div class="pane outline-pane" id="outline-pane">([\s\S]*?<div class="outline-list" id="outline-list")/);
   assert.ok(editorPane && outlinePane);
@@ -1442,3 +1440,17 @@ test('editor Ctrl/Cmd+S saves directly; Shift+S and unrelated shortcuts remain u
   assert.match(html,/function persistBrowserBackup\(\) \{[^]*?localStorage\.setItem\(STORAGE_KEY, snapshot\.markdown\)/);
 });
 
+
+
+test('removed webpage conversion is absent from markup and runtime', () => {
+  for (const dead of ['web-to-md-action', 'url-modal', 'openUrlModal',
+    'fetchUrl()', 'convertAndInsert()', 'htmlToMarkdown(', 'web-to-md-proxy.py']) {
+    assert.equal(html.includes(dead), false, dead);
+  }
+  assert.doesNotMatch(i18n, /web-to-md-proxy\.py|webToMd:/);
+  assert.doesNotMatch(html, /\bfetch\s*\(|\b(?:fetchedHtml|fetchUrl|extractMeta|extractMainContent|stripUnwantedElements|htmlToMarkdown|convertTable|convertAndInsert|toggleProxyInput)\b|allorigins\.win|api\.codetabs\.com|8765/);
+  assert.doesNotMatch(i18n, /\b(?:urlStatusLocalSuccess|urlStatusPublicSuccess|useProxy|proxyPlaceholder|convertInsert)\s*:/);
+  for (const path of ['README.md', 'README.zh.md']) {
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /web-to-md-proxy\.py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
+  }
+});

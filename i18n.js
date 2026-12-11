@@ -23,15 +23,13 @@ const i18n = {
   <li>工具栏「图片」支持链接插入或本地上传；本地图片会转为 Base64 嵌入文档，方便离线使用。</li>
   <li>支持 <code>$...$</code> 行内公式和 <code>$$...$$</code> 块级公式。</li>
 </ul>
-<p><b>网页转 Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>点「网页转 MD」输入网页链接，可自动提取正文。</li>
-  <li>知乎、微信公众号等建议勾选「使用本地代理」，先运行同目录的 <code>web-to-md-proxy.py</code>。</li>
-  <li>需要登录的页面，可运行 <code>python web-to-md-proxy.py --bookmark</code> 生成书签小工具提取。</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷键</b>：<code>Ctrl+S</code> 下载 Markdown，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
 <p style="color:var(--text-muted);font-size:12px;">本编辑器由「沃垠AI」主理人冷逸开发，功能建议请联系微信：lengcp2013</p>`,
-    welcomeDoc: '# 欢迎使用 Markdown 编辑器\n\n在左侧输入 Markdown，右侧即可**实时预览**。\n\n## 功能\n\n- 自动保存到浏览器本地\n- 支持导入 / 导出 `.md` 文件\n- 可将网页链接转换为 Markdown\n- 快捷键：Ctrl+S 下载 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# 欢迎使用 Markdown 编辑器\n\n在左侧输入 Markdown，右侧即可**实时预览**。\n\n## 功能\n\n- 自动保存到浏览器本地\n- 支持导入 / 导出 `.md` 文件\n- Alt+Shift: column editing\n- 快捷键：Ctrl+S 下载 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: '文件名',
     openTime: '打开时间：{0}',
     importTime: '导入时间：{0}',
@@ -46,7 +44,6 @@ const i18n = {
     exportPdf: '导出 PDF (.pdf)',
     exportHtml: '导出 HTML (.html)',
     exportImage: '导出图片 (.png)',
-    webToMd: '网页转MD',
     help: '帮助',
     undoTitle: '撤销 Ctrl+Z',
     redoTitle: '重做 Ctrl+Y / Ctrl+Shift+Z',
@@ -92,6 +89,7 @@ const i18n = {
     moreMenu: '更多操作',
     langLabel: '语言',
     editorPaneTitle: '编辑',
+    columnMode: '列编辑',
     base64FoldedStatus: 'Base64图片已折叠',
     base64MarkerProtected: '折叠的 Base64 图片占位符不可局部编辑；请删除整张图片后重新插入。',
     editorPlaceholder: '开始输入 Markdown...',
@@ -104,16 +102,7 @@ const i18n = {
     saved: '已保存',
     helpTitle: '使用帮助',
     helpOk: '知道了',
-    urlTitle: '网页转 Markdown',
-    urlLabel: '网页地址',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: '使用本地代理（推荐，可解决知乎/微信公众号）',
-    proxyPlaceholder: '本地代理地址',
-    fetchBtn: '尝试获取',
-    manualLabel: '网页 HTML 源码（手动粘贴）',
-    manualPlaceholder: '在浏览器中打开目标网页 → 右键「查看网页源代码」→ 全选复制 → 粘贴到此处',
     cancel: '取消',
-    convertInsert: '转换并插入',
     findTitle: '查找与替换',
     findLabel: '查找',
     findPlaceholder: '要查找的内容',
@@ -171,22 +160,12 @@ const i18n = {
     toastPasteImageUnsupported: '剪贴板图片格式暂不支持，请在 PowerPoint 中另存或复制为 PNG/JPG 后再粘贴。',
     toastEnterImageUrl: '请输入图片链接',
     toastSelectImageFirst: '请先选择图片',
-    toastNoContent: '没有内容可转换',
-    toastConvertFailed: '转换失败：{0}',
-    toastExtractFailed: '未能提取到有效内容',
-    toastInsertedMd: '已插入转换后的 Markdown',
     toastDropUnsupported: '仅支持 .md / .markdown / .txt 或图片文件',
     promptLinkUrl: '请输入链接地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 处匹配',
     statusNoMatch: '未找到匹配内容',
     statusReplacedCount: '已替换 {0} 处',
-    urlStatusFetching: '正在获取…',
-    urlStatusLocalSuccess: '✓ 本地代理获取成功，点击「转换并插入」即可导入',
-    urlStatusPublicSuccess: '✓ 获取成功，点击「转换并插入」即可导入',
-    urlStatusEmptyUrl: '请输入网页地址',
-    urlStatusLocalFailed: '× 本地代理获取失败：{0}',
-    urlStatusPublicFailed: '× 自动获取失败（{0}），请手动粘贴网页 HTML 源码，或勾选「使用本地代理」',
     tableSizeLabel: '{0} 行 × {1} 列',
     imageLargeWarning: '图片较大（{0}MB），嵌入 Base64 会显著增大文档体积，是否继续？',
     mermaid: 'Mermaid',
@@ -224,15 +203,13 @@ const i18n = {
   <li>工具列「圖片」支援連結插入或本機上傳；本機圖片會轉為 Base64 嵌入文件，方便離線使用。</li>
   <li>支援 <code>$...$</code> 行內公式和 <code>$$...$$</code> 區塊公式。</li>
 </ul>
-<p><b>網頁轉 Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>點「網頁轉 MD」輸入網頁連結，可自動提取正文。</li>
-  <li>知乎、微信公眾號等建議勾選「使用本機代理」，先執行同目錄的 <code>web-to-md-proxy.py</code>。</li>
-  <li>需要登入的頁面，可執行 <code>python web-to-md-proxy.py --bookmark</code> 生成書籤小工具提取。</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷鍵</b>：<code>Ctrl+S</code> 下載 Markdown，<code>Ctrl+Z</code> 復原，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 粗體，<code>Ctrl+I</code> 斜體，<code>Ctrl+U</code> 底線，<code>Ctrl+K</code> 連結，<code>Ctrl+Shift+K</code> 圖片，<code>Ctrl+F</code> 尋找，<code>Ctrl+H</code> 取代，<code>Tab</code> 插入 4 空格縮排。</p>
 <p style="color:var(--text-muted);font-size:12px;">本編輯器由「沃垠AI」主理人冷逸開發，功能建議請聯繫微信：lengcp2013</p>`,
-    welcomeDoc: '# 歡迎使用 Markdown 編輯器\n\n在左側輸入 Markdown，右側即可**即時預覽**。\n\n## 功能\n\n- 自動儲存到瀏覽器本地\n- 支援匯入 / 匯出 `.md` 檔案\n- 可將網頁連結轉換為 Markdown\n- 快捷鍵：Ctrl+S 下載 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# 歡迎使用 Markdown 編輯器\n\n在左側輸入 Markdown，右側即可**即時預覽**。\n\n## 功能\n\n- 自動儲存到瀏覽器本地\n- 支援匯入 / 匯出 `.md` 檔案\n- Alt+Shift: column editing\n- 快捷鍵：Ctrl+S 下載 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: '檔案名稱',
     openTime: '開啟時間：{0}',
     importTime: '匯入時間：{0}',
@@ -247,7 +224,6 @@ const i18n = {
     exportPdf: '匯出 PDF (.pdf)',
     exportHtml: '匯出 HTML (.html)',
     exportImage: '匯出圖片 (.png)',
-    webToMd: '網頁轉MD',
     help: '說明',
     undoTitle: '復原 Ctrl+Z',
     redoTitle: '重做 Ctrl+Y / Ctrl+Shift+Z',
@@ -293,6 +269,7 @@ const i18n = {
     moreMenu: '更多操作',
     langLabel: '語言',
     editorPaneTitle: '編輯',
+    columnMode: '列編輯',
     base64FoldedStatus: 'Base64 圖片已折疊',
     base64MarkerProtected: '已摺疊的 Base64 圖片佔位符不可局部編輯，請刪除圖片後重新插入。',
     editorPlaceholder: '開始輸入 Markdown...',
@@ -305,16 +282,7 @@ const i18n = {
     saved: '已儲存',
     helpTitle: '使用說明',
     helpOk: '知道了',
-    urlTitle: '網頁轉 Markdown',
-    urlLabel: '網頁地址',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: '使用本機代理（建議，可解決知乎/微信公眾號）',
-    proxyPlaceholder: '本機代理地址',
-    fetchBtn: '嘗試取得',
-    manualLabel: '網頁 HTML 原始碼（手動貼上）',
-    manualPlaceholder: '在瀏覽器中開啟目標網頁 → 右鍵「檢視網頁原始碼」→ 全選複製 → 貼到此处',
     cancel: '取消',
-    convertInsert: '轉換並插入',
     findTitle: '尋找與取代',
     findLabel: '尋找',
     findPlaceholder: '要尋找的內容',
@@ -372,22 +340,12 @@ const i18n = {
     toastPasteImageUnsupported: '剪貼簿圖片格式尚未支援，請先將圖片儲存或複製為 PNG/JPG 後再貼上。',
     toastEnterImageUrl: '請輸入圖片連結',
     toastSelectImageFirst: '請先選擇圖片',
-    toastNoContent: '沒有內容可轉換',
-    toastConvertFailed: '轉換失敗：{0}',
-    toastExtractFailed: '未能提取到有效內容',
-    toastInsertedMd: '已插入轉換後的 Markdown',
     toastDropUnsupported: '僅支援 .md / .markdown / .txt 或圖片檔案',
     promptLinkUrl: '請輸入連結地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 處匹配',
     statusNoMatch: '未找到匹配內容',
     statusReplacedCount: '已取代 {0} 處',
-    urlStatusFetching: '正在取得…',
-    urlStatusLocalSuccess: '✓ 本機代理取得成功，點擊「轉換並插入」即可匯入',
-    urlStatusPublicSuccess: '✓ 取得成功，點擊「轉換並插入」即可匯入',
-    urlStatusEmptyUrl: '請輸入網頁地址',
-    urlStatusLocalFailed: '× 本機代理取得失敗：{0}',
-    urlStatusPublicFailed: '× 自動取得失敗（{0}），請手動貼上網頁 HTML 原始碼，或勾選「使用本機代理」',
     tableSizeLabel: '{0} 行 × {1} 列',
     imageLargeWarning: '圖片較大（{0}MB），嵌入 Base64 會顯著增大文件體積，是否繼續？',
     mermaid: 'Mermaid',
@@ -425,15 +383,13 @@ const i18n = {
   <li>The toolbar “Image” button supports URL insertion or local upload; local images are embedded as Base64 for offline use.</li>
   <li>Supports inline <code>$...$</code> and block <code>$$...$$</code> LaTeX math.</li>
 </ul>
-<p><b>Web to Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Click “Web → MD” and enter a URL to extract the article body.</li>
-  <li>For Zhihu, WeChat articles, etc., enable “Use local proxy” and run <code>web-to-md-proxy.py</code> in the same folder first.</li>
-  <li>For pages that require login, run <code>python web-to-md-proxy.py --bookmark</code> to generate a bookmarklet.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Common shortcuts</b>: <code>Ctrl+S</code> Download Markdown, <code>Ctrl+Z</code> Undo, <code>Ctrl+Y / Ctrl+Shift+Z</code> Redo, <code>Ctrl+B</code> Bold, <code>Ctrl+I</code> Italic, <code>Ctrl+U</code> Underline, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Find, <code>Ctrl+H</code> Replace, <code>Tab</code> insert 4-space indent.</p>
 <p style="color:var(--text-muted);font-size:12px;">Developed by Leng Yi of Woyin AI. Feedback via WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Welcome to the Markdown Editor\n\nType Markdown on the left and see the **live preview** on the right.\n\n## Features\n\n- Auto-saved to browser local storage\n- Import / export `.md` files\n- Convert web links to Markdown\n- Shortcut: Ctrl+S to download Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Welcome to the Markdown Editor\n\nType Markdown on the left and see the **live preview** on the right.\n\n## Features\n\n- Auto-saved to browser local storage\n- Import / export `.md` files\n- Alt+Shift: column editing\n- Shortcut: Ctrl+S to download Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Filename',
     openTime: 'Opened: {0}',
     importTime: 'Imported: {0}',
@@ -448,7 +404,6 @@ const i18n = {
     exportPdf: 'Export PDF (.pdf)',
     exportHtml: 'Export HTML (.html)',
     exportImage: 'Export Image (.png)',
-    webToMd: 'Web → MD',
     help: 'Help',
     undoTitle: 'Undo Ctrl+Z',
     redoTitle: 'Redo Ctrl+Y / Ctrl+Shift+Z',
@@ -494,6 +449,7 @@ const i18n = {
     moreMenu: 'More actions',
     langLabel: 'Language',
     editorPaneTitle: 'Edit',
+    columnMode: 'Column mode',
     base64FoldedStatus: 'Base64 images folded',
     base64MarkerProtected: 'Folded Base64 image markers cannot be edited in part. Remove and reinsert the image.',
     editorPlaceholder: 'Start typing Markdown...',
@@ -506,16 +462,7 @@ const i18n = {
     saved: 'Saved',
     helpTitle: 'Help',
     helpOk: 'Got it',
-    urlTitle: 'Web to Markdown',
-    urlLabel: 'Web Address',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Use local proxy (recommended for Zhihu/WeChat articles)',
-    proxyPlaceholder: 'Local proxy address',
-    fetchBtn: 'Fetch',
-    manualLabel: 'Page HTML source (paste manually)',
-    manualPlaceholder: 'Open the target page in browser → right-click “View page source” → select all and copy → paste here',
     cancel: 'Cancel',
-    convertInsert: 'Convert & Insert',
     findTitle: 'Find & Replace',
     findLabel: 'Find',
     findPlaceholder: 'Text to find',
@@ -573,22 +520,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Clipboard image format is unsupported. Copy or export it as PNG/JPG before pasting.',
     toastEnterImageUrl: 'Please enter an image URL',
     toastSelectImageFirst: 'Please select an image first',
-    toastNoContent: 'No content to convert',
-    toastConvertFailed: 'Conversion failed: {0}',
-    toastExtractFailed: 'No valid content extracted',
-    toastInsertedMd: 'Converted Markdown inserted',
     toastDropUnsupported: 'Only .md / .markdown / .txt or image files are supported',
     promptLinkUrl: 'Please enter the link address',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 match found',
     statusNoMatch: 'No matches found',
     statusReplacedCount: '{0} matches replaced',
-    urlStatusFetching: 'Fetching…',
-    urlStatusLocalSuccess: '✓ Fetched via local proxy, click “Convert & Insert” to import',
-    urlStatusPublicSuccess: '✓ Fetched successfully, click “Convert & Insert” to import',
-    urlStatusEmptyUrl: 'Please enter a web address',
-    urlStatusLocalFailed: '× Local proxy failed: {0}',
-    urlStatusPublicFailed: '× Auto fetch failed ({0}). Paste page HTML manually or enable local proxy',
     tableSizeLabel: '{0} rows × {1} cols',
     imageLargeWarning: 'The image is large ({0}MB). Embedding it as Base64 will significantly increase document size. Continue?',
     mermaid: 'Mermaid',
@@ -626,15 +563,13 @@ const i18n = {
   <li>ツールバーの「画像」は URL 挿入とローカルアップロードに対応；ローカル画像は Base64 で埋め込まれ、オフラインでも使えます。</li>
   <li><code>$...$</code> のインライン数式と <code>$$...$$</code> のブロック数式に対応。</li>
 </ul>
-<p><b>Web を Markdown に</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>🌐 をクリックして Web ページのリンクを入力すると、本文を自動抽出します。</li>
-  <li>知乎、微信公众号などは「ローカルプロキシを使用」にチェックし、同じフォルダの <code>web-to-md-proxy.py</code> を事前に実行してください。</li>
-  <li>ログインが必要なページは、<code>python web-to-md-proxy.py --bookmark</code> を実行してブックマークレットを生成して抽出します。</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
 <p style="color:var(--text-muted);font-size:12px;">本エディタは「沃垠AI」の主理人である冷逸（Leng Yi）によって開発されました。機能提案は WeChat: lengcp2013 まで</p>`,
-    welcomeDoc: '# Markdown エディタへようこそ\n\n左側に Markdown を入力すると、右側に**リアルタイムプレビュー**が表示されます。\n\n## 機能\n\n- ブラウザのローカルに自動保存\n- `.md` ファイルのインポート / エクスポート\n- Web リンクを Markdown に変換\n- ショートカット：Ctrl+S で Markdown をダウンロード\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Markdown エディタへようこそ\n\n左側に Markdown を入力すると、右側に**リアルタイムプレビュー**が表示されます。\n\n## 機能\n\n- ブラウザのローカルに自動保存\n- `.md` ファイルのインポート / エクスポート\n- Alt+Shift: column editing\n- ショートカット：Ctrl+S で Markdown をダウンロード\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'ファイル名',
     openTime: '起動時刻：{0}',
     importTime: '読込時刻：{0}',
@@ -649,7 +584,6 @@ const i18n = {
     exportPdf: 'PDF (.pdf) エクスポート',
     exportHtml: 'HTML (.html) エクスポート',
     exportImage: '画像 (.png) エクスポート',
-    webToMd: 'Web → MD',
     help: 'ヘルプ',
     undoTitle: '元に戻す Ctrl+Z',
     redoTitle: 'やり直す Ctrl+Y / Ctrl+Shift+Z',
@@ -695,6 +629,7 @@ const i18n = {
     moreMenu: 'その他の操作',
     langLabel: '言語',
     editorPaneTitle: '編集',
+    columnMode: '列編集',
     base64FoldedStatus: 'Base64画像を折りたたみ済み',
     base64MarkerProtected: '折りたたまれた Base64 画像の表示部分は編集できません。画像を削除して再挿入してください。',
     editorPlaceholder: 'Markdown を入力...',
@@ -707,16 +642,7 @@ const i18n = {
     saved: '保存しました',
     helpTitle: 'ヘルプ',
     helpOk: 'OK',
-    urlTitle: 'Web を Markdown に',
-    urlLabel: 'Web アドレス',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'ローカルプロキシを使用（推奨、知乎/WeChat 記事対応）',
-    proxyPlaceholder: 'ローカルプロキシアドレス',
-    fetchBtn: '取得を試す',
-    manualLabel: 'Web HTML ソース（手動貼り付け）',
-    manualPlaceholder: 'ブラウザで対象ページを開く → 右クリック「ページのソースを表示」→ 全選択してコピー → ここに貼り付け',
     cancel: 'キャンセル',
-    convertInsert: '変換して挿入',
     findTitle: '検索と置換',
     findLabel: '検索',
     findPlaceholder: '検索する文字列',
@@ -774,22 +700,12 @@ const i18n = {
     toastPasteImageUnsupported: 'クリップボードの画像形式には対応していません。PNG/JPG でコピーまたは保存してから貼り付けてください。',
     toastEnterImageUrl: '画像 URL を入力してください',
     toastSelectImageFirst: '先に画像を選択してください',
-    toastNoContent: '変換するコンテンツがありません',
-    toastConvertFailed: '変換に失敗しました：{0}',
-    toastExtractFailed: '有効なコンテンツを抽出できませんでした',
-    toastInsertedMd: '変換された Markdown を挿入しました',
     toastDropUnsupported: '.md / .markdown / .txt または画像ファイルのみ対応しています',
     promptLinkUrl: 'リンク先を入力してください',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 件見つかりました',
     statusNoMatch: '一致するものが見つかりません',
     statusReplacedCount: '{0} 件を置換しました',
-    urlStatusFetching: '取得中…',
-    urlStatusLocalSuccess: '✓ ローカルプロキシから取得しました。「変換して挿入」をクリックしてください',
-    urlStatusPublicSuccess: '✓ 取得しました。「変換して挿入」をクリックしてください',
-    urlStatusEmptyUrl: 'Web アドレスを入力してください',
-    urlStatusLocalFailed: '× ローカルプロキシの取得に失敗しました：{0}',
-    urlStatusPublicFailed: '× 自動取得に失敗しました（{0}）。Web HTML ソースを手動で貼り付けるか、ローカルプロキシを有効にしてください',
     tableSizeLabel: '{0} 行 × {1} 列',
     imageLargeWarning: '画像が大きいです（{0}MB）。Base64 で埋め込むと文書が大きくなります。続行しますか？',
     mermaid: 'Mermaid',
@@ -827,15 +743,13 @@ const i18n = {
   <li>도구 모음「이미지」는 링크 삽입과 로컬 업로드를 지원; 로컬 이미지는 Base64로 문서에 포함되어 오프라인에서도 사용됩니다.</li>
   <li><code>$...$</code> 인라인 수식과 <code>$$...$$</code> 블록 수식 지원.</li>
 </ul>
-<p><b>Web을 Markdown으로</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>🌐을 클릭하고 웹 페이지 링크를 입력하면 본문을 자동으로 추출합니다.</li>
-  <li>知乎, 微信公众号 등은「로컬 프록시 사용」을 체크하고 같은 폴더의 <code>web-to-md-proxy.py</code>를 미리 실행하세요.</li>
-  <li>로그인이 필요한 페이지는 <code>python web-to-md-proxy.py --bookmark</code>를 실행해 북마크릿을 생성해 추출하세요.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>자주 사용하는 단축키</b>: <code>Ctrl+S</code> Markdown 다운로드, <code>Ctrl+Z</code> 실행 취소, <code>Ctrl+Y / Ctrl+Shift+Z</code> 다시 실행, <code>Ctrl+B</code> 굵게, <code>Ctrl+I</code> 기울임, <code>Ctrl+U</code> 밑줄, <code>Ctrl+K</code> 링크, <code>Ctrl+Shift+K</code> 이미지, <code>Ctrl+F</code> 찾기, <code>Ctrl+H</code> 바꾸기, <code>Tab</code> 4칸 들여쓰기.</p>
 <p style="color:var(--text-muted);font-size:12px;">본 편집기는 「沃垠AI」대표 랭이(Leng Yi)가 개발했습니다. 기능 제안은 WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Markdown 편집기에 오신 것을 환영합니다\n\n왼쪽에 Markdown을 입력하면 오른쪽에 **실시간 미리보기**가 표시됩니다.\n\n## 기능\n\n- 브라우저 로컬에 자동 저장\n- `.md` 파일 가져오기 / 내보내기\n- 웹 링크를 Markdown으로 변환\n- 단축키: Ctrl+S Markdown 다운로드\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Markdown 편집기에 오신 것을 환영합니다\n\n왼쪽에 Markdown을 입력하면 오른쪽에 **실시간 미리보기**가 표시됩니다.\n\n## 기능\n\n- 브라우저 로컬에 자동 저장\n- `.md` 파일 가져오기 / 내보내기\n- Alt+Shift: column editing\n- 단축키: Ctrl+S Markdown 다운로드\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: '파일 이름',
     openTime: '열린 시각: {0}',
     importTime: '가져온 시각: {0}',
@@ -850,7 +764,6 @@ const i18n = {
     exportPdf: 'PDF (.pdf) 내보내기',
     exportHtml: 'HTML (.html) 내보내기',
     exportImage: '이미지 (.png) 내보내기',
-    webToMd: 'Web → MD',
     help: '도움말',
     undoTitle: '실행 취소 Ctrl+Z',
     redoTitle: '다시 실행 Ctrl+Y / Ctrl+Shift+Z',
@@ -896,6 +809,7 @@ const i18n = {
     moreMenu: '추가 작업',
     langLabel: '언어',
     editorPaneTitle: '편집',
+    columnMode: '열 편집',
     base64FoldedStatus: 'Base64 이미지 접힘',
     base64MarkerProtected: '접힌 Base64 이미지 표시를 일부 편집할 수 없습니다. 이미지를 삭제한 뒤 다시 삽입하세요.',
     editorPlaceholder: 'Markdown을 입력하세요...',
@@ -908,16 +822,7 @@ const i18n = {
     saved: '저장됨',
     helpTitle: '사용 도움말',
     helpOk: '확인',
-    urlTitle: 'Web을 Markdown으로',
-    urlLabel: '웹 주소',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: '로컬 프록시 사용 (추천, Zhihu/WeChat 기사 지원)',
-    proxyPlaceholder: '로컬 프록시 주소',
-    fetchBtn: '가져오기 시도',
-    manualLabel: '웹 HTML 소스 (수동 붙여넣기)',
-    manualPlaceholder: '브라우저에서 대상 페이지 열기 → 오른쪽 클릭「페이지 소스 보기」→ 모두 선택 후 복사 → 여기에 붙여넣기',
     cancel: '취소',
-    convertInsert: '변환 및 삽입',
     findTitle: '찾기 및 바꾸기',
     findLabel: '찾기',
     findPlaceholder: '찾을 내용',
@@ -975,22 +880,12 @@ const i18n = {
     toastPasteImageUnsupported: '클립보드 이미지 형식이 지원되지 않습니다. PNG/JPG로 복사하거나 저장한 뒤 붙여넣으세요.',
     toastEnterImageUrl: '이미지 링크를 입력하세요',
     toastSelectImageFirst: '먼저 이미지를 선택하세요',
-    toastNoContent: '변환할 내용이 없습니다',
-    toastConvertFailed: '변환 실패: {0}',
-    toastExtractFailed: '유효한 내용을 추출하지 못했습니다',
-    toastInsertedMd: '변환된 Markdown이 삽입되었습니다',
     toastDropUnsupported: '.md / .markdown / .txt 또는 이미지 파일만 지원합니다',
     promptLinkUrl: '링크 주소를 입력하세요',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1개 일치 항목 찾음',
     statusNoMatch: '일치하는 내용 없음',
     statusReplacedCount: '{0}개를 바꿨습니다',
-    urlStatusFetching: '가져오는 중…',
-    urlStatusLocalSuccess: '✓ 로컬 프록시로 가져오기 성공, 「변환 및 삽입」을 클릭하세요',
-    urlStatusPublicSuccess: '✓ 가져오기 성공, 「변환 및 삽입」을 클릭하세요',
-    urlStatusEmptyUrl: '웹 주소를 입력하세요',
-    urlStatusLocalFailed: '× 로컬 프록시 가져오기 실패: {0}',
-    urlStatusPublicFailed: '× 자동 가져오기 실패 ({0}). 웹 HTML 소스를 수동으로 붙여넣거나 로컬 프록시를 사용하세요',
     tableSizeLabel: '{0} 행 × {1} 열',
     imageLargeWarning: '이미지가 큽니다 ({0}MB). Base64로 포함하면 문서 크기가 크게 늘어납니다. 계속하시겠습니까?',
     mermaid: 'Mermaid',
@@ -1028,15 +923,13 @@ const i18n = {
   <li>El botón “Imagen” admite inserción por URL o subida local; las imágenes locales se incrustan como Base64 para uso sin conexión.</li>
   <li>Admite matemáticas LaTeX en línea <code>$...$</code> y en bloque <code>$$...$$</code>.</li>
 </ul>
-<p><b>Web a Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Haz clic en 🌐 e introduce una URL para extraer el cuerpo del artículo.</li>
-  <li>Para Zhihu, artículos de WeChat, etc., activa “Usar proxy local” y ejecuta <code>web-to-md-proxy.py</code> en la misma carpeta primero.</li>
-  <li>Para páginas que requieren inicio de sesión, ejecuta <code>python web-to-md-proxy.py --bookmark</code> para generar un bookmarklet.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atajos comunes</b>: <code>Ctrl+S</code> Descargar Markdown, <code>Ctrl+Z</code> Deshacer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rehacer, <code>Ctrl+B</code> Negrita, <code>Ctrl+I</code> Cursiva, <code>Ctrl+U</code> Subrayado, <code>Ctrl+K</code> Enlace, <code>Ctrl+Shift+K</code> Imagen, <code>Ctrl+F</code> Buscar, <code>Ctrl+H</code> Reemplazar, <code>Tab</code> insertar sangría de 4 espacios.</p>
 <p style="color:var(--text-muted);font-size:12px;">Desarrollado por Leng Yi de Woyin AI. Sugerencias por WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Bienvenido al Editor Markdown\n\nEscribe Markdown a la izquierda y ve la **vista previa en tiempo real** a la derecha.\n\n## Características\n\n- Guardado automático en el almacenamiento local del navegador\n- Importar / exportar archivos `.md`\n- Convertir enlaces web a Markdown\n- Atajo: Ctrl+S para descargar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Bienvenido al Editor Markdown\n\nEscribe Markdown a la izquierda y ve la **vista previa en tiempo real** a la derecha.\n\n## Características\n\n- Guardado automático en el almacenamiento local del navegador\n- Importar / exportar archivos `.md`\n- Alt+Shift: column editing\n- Atajo: Ctrl+S para descargar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Nombre de archivo',
     openTime: 'Abierto: {0}',
     importTime: 'Importado: {0}',
@@ -1051,7 +944,6 @@ const i18n = {
     exportPdf: 'Exportar PDF (.pdf)',
     exportHtml: 'Exportar HTML (.html)',
     exportImage: 'Exportar imagen (.png)',
-    webToMd: 'Web → MD',
     help: 'Ayuda',
     undoTitle: 'Deshacer Ctrl+Z',
     redoTitle: 'Rehacer Ctrl+Y / Ctrl+Shift+Z',
@@ -1097,6 +989,7 @@ const i18n = {
     moreMenu: 'Más acciones',
     langLabel: 'Idioma',
     editorPaneTitle: 'Editar',
+    columnMode: 'Edición en columnas',
     base64FoldedStatus: 'Imágenes Base64 contraídas',
     base64MarkerProtected: 'No se puede editar parcialmente un marcador Base64 plegado. Elimina y vuelve a insertar la imagen.',
     editorPlaceholder: 'Escribe Markdown...',
@@ -1109,16 +1002,7 @@ const i18n = {
     saved: 'Guardado',
     helpTitle: 'Ayuda',
     helpOk: 'Entendido',
-    urlTitle: 'Web a Markdown',
-    urlLabel: 'Dirección web',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Usar proxy local (recomendado para Zhihu/WeChat)',
-    proxyPlaceholder: 'Dirección del proxy local',
-    fetchBtn: 'Intentar obtener',
-    manualLabel: 'Fuente HTML de la página (pegar manualmente)',
-    manualPlaceholder: 'Abre la página de destino en el navegador → clic derecho “Ver código fuente” → seleccionar todo y copiar → pegar aquí',
     cancel: 'Cancelar',
-    convertInsert: 'Convertir e insertar',
     findTitle: 'Buscar y reemplazar',
     findLabel: 'Buscar',
     findPlaceholder: 'Texto a buscar',
@@ -1176,22 +1060,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagen del portapapeles no compatible. Copia o guarda como PNG/JPG antes de pegar.',
     toastEnterImageUrl: 'Introduce el enlace de la imagen',
     toastSelectImageFirst: 'Selecciona una imagen primero',
-    toastNoContent: 'No hay contenido para convertir',
-    toastConvertFailed: 'Error al convertir: {0}',
-    toastExtractFailed: 'No se pudo extraer contenido válido',
-    toastInsertedMd: 'Markdown convertido insertado',
     toastDropUnsupported: 'Solo se admiten archivos .md / .markdown / .txt o imágenes',
     promptLinkUrl: 'Introduce la dirección del enlace',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 coincidencia encontrada',
     statusNoMatch: 'No se encontraron coincidencias',
     statusReplacedCount: 'Se reemplazaron {0} coincidencias',
-    urlStatusFetching: 'Obteniendo…',
-    urlStatusLocalSuccess: '✓ Obtenido mediante proxy local, haz clic en “Convertir e insertar” para importar',
-    urlStatusPublicSuccess: '✓ Obtenido correctamente, haz clic en “Convertir e insertar” para importar',
-    urlStatusEmptyUrl: 'Introduce una dirección web',
-    urlStatusLocalFailed: '× Fallo del proxy local: {0}',
-    urlStatusPublicFailed: '× Fallo al obtener automáticamente ({0}). Pega el HTML manualmente o habilita el proxy local',
     tableSizeLabel: '{0} filas × {1} columnas',
     imageLargeWarning: 'La imagen es grande ({0} MB). Incrustarla como Base64 aumentará mucho el tamaño del documento. ¿Continuar?',
     mermaid: 'Mermaid',
@@ -1229,15 +1103,13 @@ const i18n = {
   <li>Le bouton « Image » prend en charge l’insertion par URL ou le téléversement local ; les images locales sont intégrées en Base64 pour une utilisation hors ligne.</li>
   <li>Prend en charge les mathématiques LaTeX en ligne <code>$...$</code> et en bloc <code>$$...$$</code>.</li>
 </ul>
-<p><b>Web vers Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Cliquez sur 🌐 et saisissez une URL pour extraire le corps de l’article.</li>
-  <li>Pour Zhihu, les articles WeChat, etc., activez « Utiliser le proxy local » et exécutez d’abord <code>web-to-md-proxy.py</code> dans le même dossier.</li>
-  <li>Pour les pages nécessitant une connexion, exécutez <code>python web-to-md-proxy.py --bookmark</code> pour générer un bookmarklet.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Raccourcis courants</b> : <code>Ctrl+S</code> Télécharger Markdown, <code>Ctrl+Z</code> Annuler, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rétablir, <code>Ctrl+B</code> Gras, <code>Ctrl+I</code> Italique, <code>Ctrl+U</code> Souligné, <code>Ctrl+K</code> Lien, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Rechercher, <code>Ctrl+H</code> Remplacer, <code>Tab</code> insérer une indentation de 4 espaces.</p>
 <p style="color:var(--text-muted);font-size:12px;">Développé par Leng Yi de Woyin AI. Suggestions via WeChat : lengcp2013</p>`,
-    welcomeDoc: '# Bienvenue dans l’éditeur Markdown\n\nSaisissez du Markdown à gauche et voyez l’**aperçu en direct** à droite.\n\n## Fonctionnalités\n\n- Sauvegarde automatique dans le stockage local du navigateur\n- Importer / exporter des fichiers `.md`\n- Convertir des liens Web en Markdown\n- Raccourci : Ctrl+S pour télécharger Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Bienvenue dans l’éditeur Markdown\n\nSaisissez du Markdown à gauche et voyez l’**aperçu en direct** à droite.\n\n## Fonctionnalités\n\n- Sauvegarde automatique dans le stockage local du navigateur\n- Importer / exporter des fichiers `.md`\n- Alt+Shift: column editing\n- Raccourci : Ctrl+S pour télécharger Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Nom du fichier',
     openTime: 'Ouvert : {0}',
     importTime: 'Importé : {0}',
@@ -1252,7 +1124,6 @@ const i18n = {
     exportPdf: 'Exporter PDF (.pdf)',
     exportHtml: 'Exporter HTML (.html)',
     exportImage: 'Exporter image (.png)',
-    webToMd: 'Web → MD',
     help: 'Aide',
     undoTitle: 'Annuler Ctrl+Z',
     redoTitle: 'Rétablir Ctrl+Y / Ctrl+Shift+Z',
@@ -1298,6 +1169,7 @@ const i18n = {
     moreMenu: 'Plus d’actions',
     langLabel: 'Langue',
     editorPaneTitle: 'Éditer',
+    columnMode: 'Édition en colonnes',
     base64FoldedStatus: 'Images Base64 repliées',
     base64MarkerProtected: 'Un marqueur Base64 replié ne peut pas être modifié partiellement. Supprimez puis réinsérez l’image.',
     editorPlaceholder: 'Saisissez du Markdown...',
@@ -1310,16 +1182,7 @@ const i18n = {
     saved: 'Enregistré',
     helpTitle: 'Aide',
     helpOk: 'Compris',
-    urlTitle: 'Web vers Markdown',
-    urlLabel: 'Adresse Web',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Utiliser le proxy local (recommandé pour Zhihu/WeChat)',
-    proxyPlaceholder: 'Adresse du proxy local',
-    fetchBtn: 'Essayer de récupérer',
-    manualLabel: 'Source HTML de la page (coller manuellement)',
-    manualPlaceholder: 'Ouvrez la page cible dans le navigateur → clic droit “Afficher le code source” → tout sélectionner et copier → coller ici',
     cancel: 'Annuler',
-    convertInsert: 'Convertir et insérer',
     findTitle: 'Rechercher et remplacer',
     findLabel: 'Rechercher',
     findPlaceholder: 'Texte à rechercher',
@@ -1377,22 +1240,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Format d’image du presse-papiers non pris en charge. Copiez ou exportez en PNG/JPG avant de coller.',
     toastEnterImageUrl: 'Veuillez saisir le lien de l’image',
     toastSelectImageFirst: 'Veuillez d’abord sélectionner une image',
-    toastNoContent: 'Aucun contenu à convertir',
-    toastConvertFailed: 'Échec de la conversion : {0}',
-    toastExtractFailed: 'Impossible d’extraire du contenu valide',
-    toastInsertedMd: 'Markdown converti inséré',
     toastDropUnsupported: 'Seuls les fichiers .md / .markdown / .txt ou les images sont pris en charge',
     promptLinkUrl: 'Veuillez saisir l’adresse du lien',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondance trouvée',
     statusNoMatch: 'Aucune correspondance trouvée',
     statusReplacedCount: '{0} correspondances remplacées',
-    urlStatusFetching: 'Récupération en cours…',
-    urlStatusLocalSuccess: '✓ Récupéré via le proxy local, cliquez sur « Convertir et insérer » pour importer',
-    urlStatusPublicSuccess: '✓ Récupéré, cliquez sur « Convertir et insérer » pour importer',
-    urlStatusEmptyUrl: 'Veuillez saisir une adresse web',
-    urlStatusLocalFailed: '× Échec du proxy local : {0}',
-    urlStatusPublicFailed: '× Échec de la récupération automatique ({0}). Collez le HTML manuellement ou activez le proxy local',
     tableSizeLabel: '{0} lignes × {1} colonnes',
     imageLargeWarning: 'L’image est grande ({0} Mo). L’intégrer en Base64 augmentera considérablement la taille du document. Continuer ?',
     mermaid: 'Mermaid',
@@ -1430,15 +1283,13 @@ const i18n = {
   <li>Der „Bild“-Button unterstützt URL-Einfügung oder lokales Hochladen; lokale Bilder werden als Base64 eingebettet, um offline nutzbar zu sein.</li>
   <li>Unterstützt LaTeX-Mathe inline <code>$...$</code> und als Block <code>$$...$$</code>.</li>
 </ul>
-<p><b>Web zu Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Klicke auf 🌐 und gib eine URL ein, um den Artikeltext zu extrahieren.</li>
-  <li>Für Zhihu, WeChat-Artikel usw. aktiviere „Lokalen Proxy verwenden“ und führe zuerst <code>web-to-md-proxy.py</code> im selben Ordner aus.</li>
-  <li>Für Seiten mit Anmeldung führe <code>python web-to-md-proxy.py --bookmark</code> aus, um ein Bookmarklet zu erzeugen.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Häufige Tastenkürzel</b>: <code>Ctrl+S</code> Markdown herunterladen, <code>Ctrl+Z</code> Rückgängig, <code>Ctrl+Y / Ctrl+Shift+Z</code> Wiederherstellen, <code>Ctrl+B</code> Fett, <code>Ctrl+I</code> Kursiv, <code>Ctrl+U</code> Unterstrichen, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Bild, <code>Ctrl+F</code> Suchen, <code>Ctrl+H</code> Ersetzen, <code>Tab</code> 4 Leerzeichen Einzug einfügen.</p>
 <p style="color:var(--text-muted);font-size:12px;">Entwickelt von Leng Yi von Woyin AI. Feedback über WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Willkommen im Markdown-Editor\n\nGeben Sie links Markdown ein und sehen Sie rechts die **Live-Vorschau**.\n\n## Funktionen\n\n- Automatisches Speichern im lokalen Browser-Speicher\n- .md-Dateien importieren / exportieren\n- Weblinks in Markdown umwandeln\n- Tastenkürzel: Ctrl+S zum Markdown-Herunterladen\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Willkommen im Markdown-Editor\n\nGeben Sie links Markdown ein und sehen Sie rechts die **Live-Vorschau**.\n\n## Funktionen\n\n- Automatisches Speichern im lokalen Browser-Speicher\n- .md-Dateien importieren / exportieren\n- Alt+Shift: column editing\n- Tastenkürzel: Ctrl+S zum Markdown-Herunterladen\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Dateiname',
     openTime: 'Geöffnet: {0}',
     importTime: 'Importiert: {0}',
@@ -1453,7 +1304,6 @@ const i18n = {
     exportPdf: 'PDF (.pdf) exportieren',
     exportHtml: 'HTML (.html) exportieren',
     exportImage: 'Bild (.png) exportieren',
-    webToMd: 'Web → MD',
     help: 'Hilfe',
     undoTitle: 'Rückgängig Ctrl+Z',
     redoTitle: 'Wiederherstellen Ctrl+Y / Ctrl+Shift+Z',
@@ -1499,6 +1349,7 @@ const i18n = {
     moreMenu: 'Weitere Aktionen',
     langLabel: 'Sprache',
     editorPaneTitle: 'Bearbeiten',
+    columnMode: 'Spaltenbearbeitung',
     base64FoldedStatus: 'Base64-Bilder eingeklappt',
     base64MarkerProtected: 'Ein eingeklapptes Base64-Bild kann nicht teilweise bearbeitet werden. Bild löschen und neu einfügen.',
     editorPlaceholder: 'Markdown eingeben...',
@@ -1511,16 +1362,7 @@ const i18n = {
     saved: 'Gespeichert',
     helpTitle: 'Hilfe',
     helpOk: 'Verstanden',
-    urlTitle: 'Web zu Markdown',
-    urlLabel: 'Web-Adresse',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Lokalen Proxy verwenden (empfohlen für Zhihu/WeChat)',
-    proxyPlaceholder: 'Adresse des lokalen Proxys',
-    fetchBtn: 'Abrufen',
-    manualLabel: 'HTML-Quelle der Seite (manuell einfügen)',
-    manualPlaceholder: 'Zielseite im Browser öffnen → Rechtsklick „Seitenquelltext anzeigen“ → alles auswählen und kopieren → hier einfügen',
     cancel: 'Abbrechen',
-    convertInsert: 'Konvertieren & einfügen',
     findTitle: 'Suchen und ersetzen',
     findLabel: 'Suchen',
     findPlaceholder: 'Zu suchender Text',
@@ -1578,22 +1420,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Bildformat aus der Zwischenablage nicht unterstützt. Als PNG/JPG kopieren oder speichern und erneut einfügen.',
     toastEnterImageUrl: 'Bitte Bild-Link eingeben',
     toastSelectImageFirst: 'Bitte zuerst ein Bild auswählen',
-    toastNoContent: 'Kein Inhalt zum Konvertieren',
-    toastConvertFailed: 'Konvertierung fehlgeschlagen: {0}',
-    toastExtractFailed: 'Kein gültiger Inhalt extrahiert',
-    toastInsertedMd: 'Konvertiertes Markdown eingefügt',
     toastDropUnsupported: 'Nur .md / .markdown / .txt oder Bilddateien werden unterstützt',
     promptLinkUrl: 'Bitte Link-Adresse eingeben',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 Treffer gefunden',
     statusNoMatch: 'Keine Treffer gefunden',
     statusReplacedCount: '{0} Treffer ersetzt',
-    urlStatusFetching: 'Wird abgerufen…',
-    urlStatusLocalSuccess: '✓ Über lokalen Proxy abgerufen, klicke auf „Konvertieren & einfügen“ zum Importieren',
-    urlStatusPublicSuccess: '✓ Erfolgreich abgerufen, klicke auf „Konvertieren & einfügen“ zum Importieren',
-    urlStatusEmptyUrl: 'Bitte Web-Adresse eingeben',
-    urlStatusLocalFailed: '× Lokaler Proxy-Fehler: {0}',
-    urlStatusPublicFailed: '× Automatisches Abrufen fehlgeschlagen ({0}). Füge den HTML-Quelltext manuell ein oder aktiviere den lokalen Proxy',
     tableSizeLabel: '{0} Zeilen × {1} Spalten',
     imageLargeWarning: 'Das Bild ist groß ({0} MB). Als Base64 eingebettet wird das Dokument deutlich größer. Fortfahren?',
     mermaid: 'Mermaid',
@@ -1631,15 +1463,13 @@ const i18n = {
   <li>Кнопка «Изображение» поддерживает вставку по ссылке или локальную загрузку; локальные изображения встраиваются как Base64 для использования офлайн.</li>
   <li>Поддерживаются встроенные <code>$...$</code> и блочные <code>$$...$$</code> LaTeX-формулы.</li>
 </ul>
-<p><b>Web в Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Кликните 🌐 и введите URL, чтобы извлечь тело статьи.</li>
-  <li>Для Zhihu, статей WeChat и т. п. включите «Использовать локальный прокси» и заранее запустите <code>web-to-md-proxy.py</code> из той же папки.</li>
-  <li>Для страниц, требующих входа, запустите <code>python web-to-md-proxy.py --bookmark</code>, чтобы создать букмарклет.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Частые горячие клавиши</b>: <code>Ctrl+S</code> Скачать Markdown, <code>Ctrl+Z</code> Отменить, <code>Ctrl+Y / Ctrl+Shift+Z</code> Повторить, <code>Ctrl+B</code> Жирный, <code>Ctrl+I</code> Курсив, <code>Ctrl+U</code> Подчеркнутый, <code>Ctrl+K</code> Ссылка, <code>Ctrl+Shift+K</code> Изображение, <code>Ctrl+F</code> Найти, <code>Ctrl+H</code> Заменить, <code>Tab</code> вставить отступ в 4 пробела.</p>
 <p style="color:var(--text-muted);font-size:12px;">Разработано Лэн И (Leng Yi) из Woyin AI. Предложения по WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Добро пожаловать в редактор Markdown\n\nВведите Markdown слева и увидите **предпросмотр в реальном времени** справа.\n\n## Возможности\n\n- Автоматическое сохранение в локальное хранилище браузера\n- Импорт / экспорт файлов `.md`\n- Преобразование веб-ссылок в Markdown\n- Горячая клавиша: Ctrl+S для скачивания Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Добро пожаловать в редактор Markdown\n\nВведите Markdown слева и увидите **предпросмотр в реальном времени** справа.\n\n## Возможности\n\n- Автоматическое сохранение в локальное хранилище браузера\n- Импорт / экспорт файлов `.md`\n- Alt+Shift: column editing\n- Горячая клавиша: Ctrl+S для скачивания Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Имя файла',
     openTime: 'Открыто: {0}',
     importTime: 'Импортировано: {0}',
@@ -1654,7 +1484,6 @@ const i18n = {
     exportPdf: 'Экспорт PDF (.pdf)',
     exportHtml: 'Экспорт HTML (.html)',
     exportImage: 'Экспорт изображения (.png)',
-    webToMd: 'Web → MD',
     help: 'Справка',
     undoTitle: 'Отменить Ctrl+Z',
     redoTitle: 'Повторить Ctrl+Y / Ctrl+Shift+Z',
@@ -1700,6 +1529,7 @@ const i18n = {
     moreMenu: 'Другие действия',
     langLabel: 'Язык',
     editorPaneTitle: 'Редактирование',
+    columnMode: 'Редактирование столбцов',
     base64FoldedStatus: 'Изображения Base64 свёрнуты',
     base64MarkerProtected: 'Нельзя частично изменить свёрнутый маркер Base64. Удалите изображение и добавьте заново.',
     editorPlaceholder: 'Введите Markdown...',
@@ -1712,16 +1542,7 @@ const i18n = {
     saved: 'Сохранено',
     helpTitle: 'Справка',
     helpOk: 'Понятно',
-    urlTitle: 'Web в Markdown',
-    urlLabel: 'Адрес страницы',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Использовать локальный прокси (рекомендуется для Zhihu/WeChat)',
-    proxyPlaceholder: 'Адрес локального прокси',
-    fetchBtn: 'Попробовать получить',
-    manualLabel: 'Исходный HTML страницы (вставить вручную)',
-    manualPlaceholder: 'Откройте целевую страницу в браузере → правый клик «Просмотреть исходный код» → выделить всё и скопировать → вставить сюда',
     cancel: 'Отмена',
-    convertInsert: 'Преобразовать и вставить',
     findTitle: 'Найти и заменить',
     findLabel: 'Найти',
     findPlaceholder: 'Текст для поиска',
@@ -1779,22 +1600,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Формат изображения из буфера обмена не поддерживается. Скопируйте или сохраните как PNG/JPG перед вставкой.',
     toastEnterImageUrl: 'Введите ссылку на изображение',
     toastSelectImageFirst: 'Сначала выберите изображение',
-    toastNoContent: 'Нет содержимого для преобразования',
-    toastConvertFailed: 'Ошибка преобразования: {0}',
-    toastExtractFailed: 'Не удалось извлечь допустимое содержимое',
-    toastInsertedMd: 'Преобразованный Markdown вставлен',
     toastDropUnsupported: 'Поддерживаются только .md / .markdown / .txt или изображения',
     promptLinkUrl: 'Введите адрес ссылки',
     promptLinkDefault: 'https://',
     statusFoundMatch: 'Найдено 1 совпадение',
     statusNoMatch: 'Совпадений не найдено',
     statusReplacedCount: 'Заменено совпадений: {0}',
-    urlStatusFetching: 'Получение…',
-    urlStatusLocalSuccess: '✓ Получено через локальный прокси, нажмите «Преобразовать и вставить» для импорта',
-    urlStatusPublicSuccess: '✓ Получено успешно, нажмите «Преобразовать и вставить» для импорта',
-    urlStatusEmptyUrl: 'Введите адрес страницы',
-    urlStatusLocalFailed: '× Ошибка локального прокси: {0}',
-    urlStatusPublicFailed: '× Ошибка автоматического получения ({0}). Вставьте HTML вручную или включите локальный прокси',
     tableSizeLabel: '{0} строк × {1} столбцов',
     imageLargeWarning: 'Изображение большое ({0} МБ). Встраивание как Base64 существенно увеличит документ. Продолжить?',
     mermaid: 'Mermaid',
@@ -1832,15 +1643,13 @@ const i18n = {
   <li>O botão “Imagem” suporta inserção por URL ou upload local; imagens locais são incorporadas como Base64 para uso offline.</li>
   <li>Suporta matemática LaTeX inline <code>$...$</code> e em bloco <code>$$...$$</code>.</li>
 </ul>
-<p><b>Web para Markdown</b></p>
+<p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Clique em 🌐 e insira uma URL para extrair o corpo do artigo.</li>
-  <li>Para Zhihu, artigos do WeChat etc., ative “Usar proxy local” e execute <code>web-to-md-proxy.py</code> na mesma pasta primeiro.</li>
-  <li>Para páginas que exigem login, execute <code>python web-to-md-proxy.py --bookmark</code> para gerar um bookmarklet.</li>
+  <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atalhos comuns</b>: <code>Ctrl+S</code> Baixar Markdown, <code>Ctrl+Z</code> Desfazer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Refazer, <code>Ctrl+B</code> Negrito, <code>Ctrl+I</code> Itálico, <code>Ctrl+U</code> Sublinhado, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Imagem, <code>Ctrl+F</code> Localizar, <code>Ctrl+H</code> Substituir, <code>Tab</code> inserir recuo de 4 espaços.</p>
 <p style="color:var(--text-muted);font-size:12px;">Desenvolvido por Leng Yi da Woyin AI. Sugestões pelo WeChat: lengcp2013</p>`,
-    welcomeDoc: '# Bem-vindo ao Editor Markdown\n\nDigite Markdown à esquerda e veja a **pré-visualização em tempo real** à direita.\n\n## Recursos\n\n- Salvamento automático no armazenamento local do navegador\n- Importar / exportar arquivos `.md`\n- Converter links da web para Markdown\n- Atalho: Ctrl+S para baixar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    welcomeDoc: '# Bem-vindo ao Editor Markdown\n\nDigite Markdown à esquerda e veja a **pré-visualização em tempo real** à direita.\n\n## Recursos\n\n- Salvamento automático no armazenamento local do navegador\n- Importar / exportar arquivos `.md`\n- Alt+Shift: column editing\n- Atalho: Ctrl+S para baixar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
     filenameTitle: 'Nome do arquivo',
     openTime: 'Aberto: {0}',
     importTime: 'Importado: {0}',
@@ -1855,7 +1664,6 @@ const i18n = {
     exportPdf: 'Exportar PDF (.pdf)',
     exportHtml: 'Exportar HTML (.html)',
     exportImage: 'Exportar imagem (.png)',
-    webToMd: 'Web → MD',
     help: 'Ajuda',
     undoTitle: 'Desfazer Ctrl+Z',
     redoTitle: 'Refazer Ctrl+Y / Ctrl+Shift+Z',
@@ -1901,6 +1709,7 @@ const i18n = {
     moreMenu: 'Mais ações',
     langLabel: 'Idioma',
     editorPaneTitle: 'Editar',
+    columnMode: 'Edição em colunas',
     base64FoldedStatus: 'Imagens Base64 recolhidas',
     base64MarkerProtected: 'Não é possível editar parcialmente o marcador Base64 recolhido. Remova e insira novamente a imagem.',
     editorPlaceholder: 'Digite Markdown...',
@@ -1913,16 +1722,7 @@ const i18n = {
     saved: 'Salvo',
     helpTitle: 'Ajuda',
     helpOk: 'Entendi',
-    urlTitle: 'Web para Markdown',
-    urlLabel: 'Endereço web',
-    urlPlaceholder: 'https://example.com/article',
-    useProxy: 'Usar proxy local (recomendado para Zhihu/WeChat)',
-    proxyPlaceholder: 'Endereço do proxy local',
-    fetchBtn: 'Tentar obter',
-    manualLabel: 'Fonte HTML da página (colar manualmente)',
-    manualPlaceholder: 'Abra a página de destino no navegador → clique direito “Ver código-fonte” → selecionar tudo e copiar → colar aqui',
     cancel: 'Cancelar',
-    convertInsert: 'Converter e inserir',
     findTitle: 'Localizar e substituir',
     findLabel: 'Localizar',
     findPlaceholder: 'Texto a localizar',
@@ -1980,22 +1780,12 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagem da área de transferência não suportado. Copie ou salve como PNG/JPG antes de colar.',
     toastEnterImageUrl: 'Insira o link da imagem',
     toastSelectImageFirst: 'Selecione uma imagem primeiro',
-    toastNoContent: 'Nenhum conteúdo para converter',
-    toastConvertFailed: 'Falha na conversão: {0}',
-    toastExtractFailed: 'Não foi possível extrair conteúdo válido',
-    toastInsertedMd: 'Markdown convertido inserido',
     toastDropUnsupported: 'Somente arquivos .md / .markdown / .txt ou imagens são suportados',
     promptLinkUrl: 'Insira o endereço do link',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondência encontrada',
     statusNoMatch: 'Nenhuma correspondência encontrada',
     statusReplacedCount: '{0} correspondências substituídas',
-    urlStatusFetching: 'Obtendo…',
-    urlStatusLocalSuccess: '✓ Obtido via proxy local, clique em “Converter e inserir” para importar',
-    urlStatusPublicSuccess: '✓ Obtido com sucesso, clique em “Converter e inserir” para importar',
-    urlStatusEmptyUrl: 'Insira um endereço web',
-    urlStatusLocalFailed: '× Falha no proxy local: {0}',
-    urlStatusPublicFailed: '× Falha ao obter automaticamente ({0}). Cole o HTML manualmente ou ative o proxy local',
     tableSizeLabel: '{0} linhas × {1} colunas',
     imageLargeWarning: 'A imagem é grande ({0} MB). Incorporá-la como Base64 aumentará muito o tamanho do documento. Continuar?',
     mermaid: 'Mermaid',

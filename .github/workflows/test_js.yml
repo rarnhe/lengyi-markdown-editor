@@ -5,6 +5,7 @@ on:
     branches: [main, "codex/**"]
     paths-ignore:
       - test_report.md
+      - dist/markdown-editor.html
   pull_request:
   workflow_dispatch:
 
@@ -22,19 +23,42 @@ jobs:
           package-manager-cache: false
       - name: Check JavaScript and run tests (also writes test_report.md)
         run: node tests/run_tests.mjs
+      - name: Build and check standalone HTML
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          npm install --prefix "$RUNNER_TEMP/offline-deps" --no-save --no-package-lock --ignore-scripts marked@15.0.12 katex@0.16.9 mermaid@10.9.3 dom-to-image-more@3.5.0 && node scripts/build-standalone.mjs "$RUNNER_TEMP/offline-deps/node_modules" && node tests/test_standalone.mjs
+          result=$?
+          if [ "$result" -eq 0 ]; then
+            printf '\n## Standalone HTML\n\n- Build and dependency checks: **PASS**\n' >> test_report.md
+          else
+            sed -i 's/Result: \*\*PASS\*\*/Result: **FAIL**/' test_report.md
+            printf '\n## Standalone HTML\n\n- Build and dependency checks: **FAIL**\n' >> test_report.md
+          fi
+          exit "$result"
+      - name: Upload standalone HTML
+        uses: actions/upload-artifact@v7
+        with:
+          name: standalone-html
+          path: dist/markdown-editor.html
       - name: Upload report even if checks fail
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: js-test-report
           path: test_report.md
-      - name: Commit latest report to main
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # Publish the generated report on PR branches as well, without a CI loop:
+      # report-only push commits are ignored by the push workflow, and PR runs
+      # upload their report without writing a second commit.
+      - name: Commit latest report to push branch
+        if: always() && github.event_name == 'push'
         run: |
-          if ! git diff --quiet -- test_report.md; then
+          git add test_report.md
+          if [ -f dist/markdown-editor.html ]; then git add dist/markdown-editor.html; fi
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add test_report.md
             git commit -m "docs: refresh JavaScript test report [skip ci]"
             git push
           fi

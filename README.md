@@ -32,6 +32,11 @@ It is **just one HTML file**. Double-click to write. Everything is stored locall
 
 ## ✨ Features
 
+### Column editing
+
+In the left editor, press **Alt+Shift** to toggle rectangular column-edit mode. Drag with the mouse or use the arrow keys to extend the selection; typing, Backspace/Delete, or pasting edits all selected lines. Press **Esc** to exit. Column mode temporarily disables soft wrapping to keep columns aligned.
+
+
 ### 🚀 Out-of-the-Box, Minimalist
 
 - Single-file `markdown-editor.html`: double-click to run in the browser.
@@ -42,7 +47,6 @@ It is **just one HTML file**. Double-click to write. Everything is stored locall
 - **Drag-and-drop import**: drop files directly into the window.
 - **Link dialog**: click Link or press Ctrl+K to open a modal matching the image-insertion dialog. The selected text is prefilled (or defaults to “Link”), with a separate URL input.
 - **Live preview**: write on the left, preview on the right in real time.
-- **Width-aware single-row toolbar**: formatting and Mermaid tools, then **Import → Export → Web to Markdown → View → Help → Night/Day**. It measures actual available width and moves actions into ⋮ only as needed; formatting controls and ⋮ remain on one row, including narrow screens. Ctrl+S and Ctrl+F are preserved.
 - **Standard and Reading modes**: Standard shows the editor, live preview, and outline. An accented, icon-only book button in the bottom-right enters Reading mode. Reading mode hides editing controls and floats a draggable outline over a full-width preview; next to Exit Reading Mode is an independent Night/Day toggle that updates the shared theme preference. Escape still returns to Standard.
 - **Preview filename and footer status**: the editable filename is centered in the preview header **without its .md/.markdown suffix** and displays in black in the light theme (contrasting text in dark mode). The footer shows the visible-bottom reading progress (100% at bottom), rendered word count, and full selected language name (e.g., 简体中文). The browser tab shows `filename-imported time` for imported Markdown, or `filename-opened time` otherwise; saving does not change it.
 - **Read-only Base64 state**: When embedded Base64 images exist, a non-clickable “Base64 images folded” label appears after Edit. The expand/hide button is removed. Full Base64 remains in exported Markdown, and the same image keeps its marker number after Ctrl+Z/Ctrl+Y.
@@ -115,7 +119,6 @@ Language preference is persisted to `localStorage`.
 - **Math**: `KaTeX` (`$...$` inline, `$$...$$` block)
 - **Diagrams**: `Mermaid 10` (mind maps and flowcharts)
 - **Image export**: `dom-to-image-more`
-- **Local proxy**: `Python 3` + `http.server` (optional, for webpage-to-Markdown)
 
 ### Core Design
 
@@ -133,10 +136,6 @@ Language preference is persisted to `localStorage`.
 │         ▼                         ▼                         │
 │   auto-save / state restore  formula / diagram render      │
 └─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-                   web-to-md-proxy.py (optional)
-                    web fetching + anti-bot bypass
 ```
 
 ---
@@ -147,7 +146,6 @@ Language preference is persisted to `localStorage`.
 .
 ├── markdown-editor.html    # Main editor (single-file app)
 ├── i18n.js                 # i18n dictionary (10 languages)
-├── web-to-md-proxy.py      # Optional local proxy script
 └── README.md               # This file
 ```
 
@@ -180,18 +178,7 @@ npx serve .
 open http://localhost:8080/markdown-editor.html
 ```
 
-### Option 3: Use the Local Proxy (Webpage to Markdown)
 
-```bash
-# Install requests (optional, recommended)
-pip install requests
-
-# Start the proxy
-python web-to-md-proxy.py
-
-# Default port 8765
-# Check "Use local proxy" in the editor
-```
 
 ---
 
