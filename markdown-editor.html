@@ -4716,10 +4716,8 @@ ${'</scr' + 'ipt>'}
         const row=lo, length=rows[row].length;
         const h=parseFloat(style.lineHeight)||20;
         let a=0,b=length;
-        while(a<b){const mid=Math.floor((a+b)/2),p=point(row,mid);
-          if(p.y+h/2<y || (Math.abs(p.y+h/2-y)<h/2 && p.x<x)) a=mid+1; else b=mid;}
-        if(a>0){const p=point(row,a),q=point(row,a-1);
-          if(Math.abs(q.y+h/2-y)<h/2 && (Math.abs(p.y-q.y)>h/2 || Math.abs(q.x-x)<Math.abs(p.x-x))) a--;}
+        while(a<b){const mid=Math.floor((a+b)/2); if(point(row,mid).x<x) a=mid+1; else b=mid;}
+        if(a>0 && Math.abs(point(row,a-1).x-x)<=Math.abs(point(row,a).x-x)) a--;
         return {line:row,col:a};
       }
       return columnLayoutCache={signature,mirror,point,hit};
