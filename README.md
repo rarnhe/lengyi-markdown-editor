@@ -1,223 +1,68 @@
 <div align="center">
 
-# Markdown Editor
+# Markdown 编辑器
 
-A Markdown writing tool that works right out of the box in your browser.
-**No installation. No account. No subscription. Your words belong to you.**
+一款在浏览器中即开即用的 Markdown 写作工具。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)[![Pure Frontend](https://img.shields.io/badge/Architecture-Pure%20Frontend-success)](./markdown-editor.html)[![I18N](https://img.shields.io/badge/I18N-10%20Languages-orange)](./i18n.js)
+**无需安装、无需账号、无需订阅；文档默认保存在本地。**
 
-<p align="center">
-  <a href="./README.md" style="display:inline-block;padding:6px 18px;background:#4f46e5;color:#fff;border-radius:6px 0 0 6px;text-decoration:none;font-weight:600;">English</a>  |  <a href="./README.zh.md" style="display:inline-block;padding:6px 18px;background:#f3f4f6;color:#4b5563;border-radius:0 6px 6px 0;text-decoration:none;font-weight:600;">简体中文</a>
-</p>
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![纯前端](https://img.shields.io/badge/Architecture-Pure%20Frontend-success)](./markdown-editor.html)
 
 </div>
 
+## 功能
 
----
+- **单文件运行**：打开 `markdown-editor.html` 即可使用，支持离线编辑。
+- **实时预览**：编辑区与 Markdown 预览同步显示，并提供文档大纲。
+- **列编辑**：在编辑区按 `Alt+Shift` 切换矩形列编辑模式；可通过鼠标拖动或方向键扩展选区。鼠标列定位按每行实际字体像素宽度寻找最近字符边界，不依赖统一字符数；短行不会限制向右拖动。
+- **Markdown 编辑**：支持标题、文本样式、列表、引用、代码块、链接、图片、表格及查找替换。
+- **多语言与主题**：支持 10 种语言以及深色／浅色主题。
+- **本地保存**：自动备份到浏览器存储；支持通过 `Ctrl+S` / `Cmd+S` 保存 Markdown 文件。
+- **图片处理**：支持拖放导入、剪贴板粘贴图片及 Base64 图片折叠显示。
+- **多格式导出**：支持 Markdown、HTML、Word、PDF 和 PNG。
 
-## 🌟 Why This Tool?
+## 使用
 
-In the age of AI, Markdown should be simple enough.
-
-As a Vibe Coding developer obsessed with Prompts, Agents, and Skills, I’ve used too many Markdown tools: some are too heavy, some charge subscriptions, and some sync your content to the cloud without asking. I just wanted to open a browser, type, see the layout, and take it away.
-
-So I built this editor.
-
-It is **just one HTML file**. Double-click to write. Everything is stored locally, and it works offline. It supports nearly all mainstream Agents — Codex, Claude Code, Openclaw, and more. Whether you’re designing an AGENTS.md or a Skill.md, you can do it here.
-
-> If you also believe that in the age of AI, Markdown is the first language — welcome to use it, fork it, and star it.
-
----
-
-## ✨ Features
-
-### Column editing
-
-In the left editor, press **Alt+Shift** to toggle rectangular column-edit mode. Drag with the mouse or use the arrow keys to extend the selection; typing, Backspace/Delete, or pasting edits all selected lines. Press **Esc** to exit. Column mode temporarily disables soft wrapping to keep columns aligned.
-
-
-### 🚀 Out-of-the-Box, Minimalist
-
-- Single-file `markdown-editor.html`: double-click to run in the browser.
-- All core styles, structure, and logic are inlined; works offline.
-
-### 🖊️ Complete Markdown Experience
-
-- **Drag-and-drop import**: drop files directly into the window.
-- **Link dialog**: click Link or press Ctrl+K to open a modal matching the image-insertion dialog. The selected text is prefilled (or defaults to “Link”), with a separate URL input.
-- **Live preview**: write on the left, preview on the right in real time.
-- **Standard and Reading modes**: Standard shows the editor, live preview, and outline. An accented, icon-only book button in the bottom-right enters Reading mode. Reading mode hides editing controls and floats a draggable outline over a full-width preview; next to Exit Reading Mode is an independent Night/Day toggle that updates the shared theme preference. Escape still returns to Standard.
-- **Preview filename and footer status**: the editable filename is centered in the preview header **without its .md/.markdown suffix** and displays in black in the light theme (contrasting text in dark mode). The footer shows the visible-bottom reading progress (100% at bottom), rendered word count, and full selected language name (e.g., 简体中文). The browser tab shows `filename-imported time` for imported Markdown, or `filename-opened time` otherwise; saving does not change it.
-- **Read-only Base64 state**: When embedded Base64 images exist, a non-clickable “Base64 images folded” label appears after Edit. The expand/hide button is removed. Full Base64 remains in exported Markdown, and the same image keeps its marker number after Ctrl+Z/Ctrl+Y.
-- **Compare-style image links**: A Markdown image row and its corresponding rendered preview image are linked by a subtle green source highlight, a green image outline and a translucent funnel-shaped SVG bridge. The overlay updates on scrolling, image load and pane resizing. It is purely visual, ignores pointer events, and hides offscreen links and all links in reading or stacked mobile modes.
-- **Paste PowerPoint images**: When a clipboard item exposes PNG/JPEG/WebP/GIF/BMP pixels, press `Ctrl+V` in the editor to embed an image as Base64 Markdown. Ordinary text paste remains unchanged. Images above 2 MiB require confirmation; above 5 MiB are rejected. EMF/WMF/TIFF-only clipboards cannot be decoded through the browser's native paste event; export or copy the image as PNG/JPEG first. Large Base64 images may exceed browser localStorage limits.
-- **Draggable split and independent scrolling**: resize the panes while keeping each pane's scroll position independent. Collapsing the editor hides its scrollable textarea completely, just as collapsing the outline hides its list. Wheel, trackpad and scrollbar movements are mirrored proportionally; clicking an outline heading aligns the corresponding heading at the top of each pane.
-
-### 🛠️ Rich Editing Tools
-
-| Feature | Description |
-|---------|-------------|
-| Headings | Quick H1-H6 insertion |
-| Text styles | Bold, italic, underline, strikethrough, superscript, subscript |
-| Lists | Unordered, ordered, and task lists |
-| Quotes & code | Blockquotes, inline code, fenced code blocks; fenced language tags appear at the upper right when provided (empty by default) |
-| Links & images | URL insertion and local image Base64 embedding |
-| Tables | Visual 8×8 table picker |
-| Find & replace | Find next, replace, replace all |
-
-### 🌐 Multi-Language Support (10 Languages)
-
-Powered by `i18n.js`: **Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, French, German, Russian, Portuguese**.
-
-Language preference is persisted to `localStorage`.
-
-### 🎨 Dark / Light Theme
-
-- One-click theme switching with automatic persistence.
-- All colors use CSS variables, making customization easy.
-
-### 💾 Local Auto-Save
-
-- The editor auto-backs up content every 500ms: small files use browser `localStorage`, while large Markdown files (or localStorage quota errors) fall back to built-in `IndexedDB` without dependencies. In supported Chrome/Edge versions, importing `.md` requests read/write permission and retains the file handle. **Ctrl/Cmd+S** overwrites that file while its title is unchanged. If the preview title is renamed, Ctrl/Cmd+S opens the new-file picker in the imported file's directory with the updated title as its suggested filename, then subsequent saves overwrite that new file. Drag-and-drop and legacy file inputs cannot reveal their parent folder, so their first save asks the user to choose a destination. Unsupported browsers retain the download fallback.
-- **Large documents**: `localStorage` is often limited to about 5 MiB, so Markdown containing large Base64 images uses IndexedDB for browser recovery. If IndexedDB is blocked or also out of space, a separate browser-backup warning is shown; a completed Ctrl+S disk write is **not** considered failed. The OS/browser can override the suggested Save As directory.
-- Content, full filename (including `.md`), split ratio, collapsed states, theme, and language survive refresh. The active overwrite-authorized file handle is session-only and is never restored as write authorization. Separately, the most recently used file handle is stored in IndexedDB as a directory anchor (with the anchor filename as auxiliary metadata in localStorage); importing Markdown, Ctrl/Cmd+S saves, and successful Word/HTML/PNG exports update it. On the next page session at the same origin, import and file-picker exports start in that directory when the browser permits it. Permissions may need to be requested again. PDF uses the browser/OS print dialog and its destination is controlled there. Renaming the preview title does not overwrite the imported original: the next Ctrl/Cmd+S creates a sibling file in the same directory.
-
-### 📤 Multi-Format Export
-
-| Format | Description |
-|--------|-------------|
-| `.md` | Raw Markdown file |
-| `.html` | Standalone HTML file |
-| `.doc` | Word-compatible HTML saved as `.doc`: images are set to the full A4 text-area width (15.92cm with 2.54cm side margins), and height follows the original aspect ratio without a fixed height cap. Exceptionally tall images may exceed one page. |
-| `.pdf` | Browser print-to-PDF |
-| `.png` | Long-image export with 9:16, 4:5, 3:4, 1:1, 16:9 ratios for social sharing |
-
-### ⌨️ Shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl + S` / `Cmd + S` | Save Markdown: choose a file once, then overwrite it; fallback to download if unsupported |
-| `Ctrl + Z` | Undo |
-| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo |
-| `Ctrl + B` | Bold |
-| `Ctrl + I` | Italic |
-| `Ctrl + U` | Underline |
-| `Ctrl + K` | Insert link |
-| `Ctrl + Shift + K` | Insert image |
-| `Ctrl + F` | Find & replace |
-| `Tab` | Insert 4-space indent |
-
----
-
-## 🛠️ Technical Architecture
-
-### Stack
-
-- **Pure native frontend**: HTML5 + CSS3 + Vanilla JavaScript, no framework.
-- **Markdown rendering**: `marked.js`
-- **Math**: `KaTeX` (`$...$` inline, `$$...$$` block)
-- **Diagrams**: `Mermaid 10` (mind maps and flowcharts)
-- **Image export**: `dom-to-image-more`
-
-### Core Design
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    markdown-editor.html                      │
-│  ┌──────────────┐         ┌──────────────┐                  │
-│  │  Editor      │  sync   │  Preview     │                  │
-│  │  (textarea)  │ ──────▶ │  (marked.js) │                  │
-│  └──────────────┘         └──────────────┘                  │
-│         │                         │                         │
-│         ▼                         ▼                         │
-│   localStorage               KaTeX / Mermaid               │
-│         │                         │                         │
-│         ▼                         ▼                         │
-│   auto-save / state restore  formula / diagram render      │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📁 Project Structure
-
-```
-.
-├── markdown-editor.html    # Main editor (single-file app)
-├── i18n.js                 # i18n dictionary (10 languages)
-└── README.md               # This file
-```
-
----
-
-## 🚀 Quick Start
-
-### Option 1: Open Directly
+直接在浏览器中打开项目根目录的 `markdown-editor.html`。也可以在项目目录启动本地服务器：
 
 ```bash
-# Clone the repo
-git clone https://github.com/woyin2024/lengyi-markdown-editor.git
-
-# Double-click to open
-markdown-editor.html
-```
-
-### Option 2: Local Server (Recommended)
-
-```bash
-cd markdown-editor
-
-# Python 3
 python -m http.server 8080
-
-# Or Node.js
-npx serve .
-
-# Open in browser
-open http://localhost:8080/markdown-editor.html
 ```
 
+然后访问 http://localhost:8080/markdown-editor.html。
 
+## 构建单文件 HTML
 
----
+源码使用独立文件维护，构建脚本会将依赖、样式和多语言字典内嵌，生成可离线使用的单文件版本 `dist/markdown-editor.html`。
 
-## 🤝 Contributing
+在仓库根目录执行：
 
-This project started from my own need for a simple writing tool, but I believe it can be better.
+```bash
+npm install --prefix .build-deps --no-save --no-package-lock --ignore-scripts marked@15.0.12 katex@0.16.9 mermaid@10.9.3 dom-to-image-more@3.5.0
+node scripts/build-standalone.mjs .build-deps/node_modules
+```
 
-New features, bug fixes, UI improvements, language additions, and documentation improvements are all welcome:
+构建完成后，直接分发或打开 `dist/markdown-editor.html` 即可。依赖安装在 `.build-deps`，不会修改项目的 `package.json` 或锁文件。
 
-1. Fork the repository
-2. Create your feature branch: `git checkout -b feature/AmazingFeature`
-3. Commit your changes: `git commit -m 'Add some AmazingFeature'`
-4. Push to the branch: `git push origin feature/AmazingFeature`
-5. Open a Pull Request
+## 测试
 
----
+运行不需要第三方依赖的 JavaScript 测试：
 
-## 📜 License
+```bash
+node tests/run_tests.mjs
+```
 
-This project is licensed under the [MIT License](LICENSE).
+GitHub Actions 会运行同一套测试、构建单文件 HTML，并生成 `test_report.md` 测试报告。
 
-You are free to use, modify, and distribute. For commercial use, please obtain authorization. I only hope that one quiet afternoon, when you write something you are truly satisfied with, you might remember where this little tool began.
+## 开源协议
 
----
+本项目基于 [MIT License](LICENSE) 开源。
 
-## 👤 About the Author
-
-**Leng Yi (冷逸)**, founder of Chinese top AI media "**沃垠AI**", a Vibe Coding developer who can’t really code but loves to dive deep into Prompts, Skills, and Agents.
-
-- **Unified account across platforms**: 沃垠AI
-- **Content matrix**: WeChat Official Account, Xiaohongshu, Zhihu, GitHub, Bilibili, X, etc.
-
+欢迎提交 Issue 和 Pull Request。
 
 ---
 
-<div align="center">
+如果它帮到了你，欢迎给个 ⭐。
 
-### If this helps you, please give it a ⭐.
-
-**Writing well is what matters most.**
-
-</div>
+**写得好，比什么都重要。**
