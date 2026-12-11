@@ -228,10 +228,10 @@ test('single Chinese README replaces duplicate language files and documents stan
   assert.equal(existsSync('public'), false);
   assert.equal(existsSync('README.zh.md'), false);
   const readme = readFileSync('README.md', 'utf8');
-  assert.doesNotMatch(readme, /public\\//);
-  assert.doesNotMatch(readme, /<img\\b/i);
+  assert.equal(readme.includes('public/'), false);
+  assert.equal(readme.includes('<img'), false);
   assert.match(readme, /构建单文件 HTML/);
-  assert.match(readme, /marked@15\\.0\\.12/);
+  assert.ok(readme.includes('marked@15.0.12'));
 });
 
 test('outline extracts headings from Markdown without preview-source mode', () => {
