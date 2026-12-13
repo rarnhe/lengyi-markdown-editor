@@ -39,6 +39,7 @@ python -m http.server 8080
 在仓库根目录执行：
 
 ```bash
+set PATH=%PATH%;C:\Users\User\Projects\node-v26.15.0-win-x64
 npm install --prefix .build-deps --no-save --no-package-lock --ignore-scripts marked@15.0.12 katex@0.16.9 mermaid@10.9.3 dom-to-image-more@3.5.0
 node scripts/build-standalone.mjs .build-deps/node_modules
 ```
