@@ -27,6 +27,7 @@ try {
   }
   check('Regression tests', ['--test', 'tests/test_editor.mjs']);
   check('Column editing tests', ['--test', 'tests/test_column_edit.mjs']);
+  check('Preview table column copy', ['--test', 'tests/test_preview_columns.mjs']);
   check('PowerPoint image clipboard paste tests', ['--test', 'tests/test_clipboard_image.mjs']);
   check('Word text-width and Base64 undo tests', ['--test', 'tests/test_word_base64_undo.mjs']);
   check('Image source-to-preview SVG connector tests', ['--test', 'tests/test_image_links.mjs']);
