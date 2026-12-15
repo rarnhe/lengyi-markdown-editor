@@ -612,6 +612,12 @@
       padding: 10px 14px;
       text-align: left;
     }
+    #preview.table-selecting table { cursor: crosshair; user-select: none; }
+    #preview.table-selecting .table-selected {
+      background-color: rgba(70, 145, 255, .28);
+      outline: 1px solid var(--accent);
+      outline-offset: -1px;
+    }
     .preview-content th { background: var(--surface); font-weight: 600; color: var(--text); }
     .preview-content img { max-width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
     [data-theme="dark"] .preview-content img { opacity: 0.95; }
@@ -1416,7 +1422,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             <div class="filename-slot"><input type="text" id="filename" value="未命名文档" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"></div>
           </div>
         </div>
-        <div class="preview-content" id="preview"></div>
+        <div class="preview-content" id="preview" tabindex="-1"></div>
       </div>
       <div class="resizer" id="outline-resizer"></div>
       <div class="pane outline-pane" id="outline-pane">
@@ -5931,6 +5937,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>在预览表格中按住 <code>Alt+Shift</code> 点击表头选整列，或拖动选择多个单元格。方向键调整范围，Ctrl/Cmd+C 复制，Esc 退出。</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷键</b>：<code>Ctrl+S</code> 下载 Markdown，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
@@ -6111,6 +6118,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷鍵</b>：<code>Ctrl+S</code> 下載 Markdown，<code>Ctrl+Z</code> 復原，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 粗體，<code>Ctrl+I</code> 斜體，<code>Ctrl+U</code> 底線，<code>Ctrl+K</code> 連結，<code>Ctrl+Shift+K</code> 圖片，<code>Ctrl+F</code> 尋找，<code>Ctrl+H</code> 取代，<code>Tab</code> 插入 4 空格縮排。</p>
@@ -6291,6 +6299,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Common shortcuts</b>: <code>Ctrl+S</code> Download Markdown, <code>Ctrl+Z</code> Undo, <code>Ctrl+Y / Ctrl+Shift+Z</code> Redo, <code>Ctrl+B</code> Bold, <code>Ctrl+I</code> Italic, <code>Ctrl+U</code> Underline, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Find, <code>Ctrl+H</code> Replace, <code>Tab</code> insert 4-space indent.</p>
@@ -6471,6 +6480,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
@@ -6651,6 +6661,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>자주 사용하는 단축키</b>: <code>Ctrl+S</code> Markdown 다운로드, <code>Ctrl+Z</code> 실행 취소, <code>Ctrl+Y / Ctrl+Shift+Z</code> 다시 실행, <code>Ctrl+B</code> 굵게, <code>Ctrl+I</code> 기울임, <code>Ctrl+U</code> 밑줄, <code>Ctrl+K</code> 링크, <code>Ctrl+Shift+K</code> 이미지, <code>Ctrl+F</code> 찾기, <code>Ctrl+H</code> 바꾸기, <code>Tab</code> 4칸 들여쓰기.</p>
@@ -6831,6 +6842,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atajos comunes</b>: <code>Ctrl+S</code> Descargar Markdown, <code>Ctrl+Z</code> Deshacer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rehacer, <code>Ctrl+B</code> Negrita, <code>Ctrl+I</code> Cursiva, <code>Ctrl+U</code> Subrayado, <code>Ctrl+K</code> Enlace, <code>Ctrl+Shift+K</code> Imagen, <code>Ctrl+F</code> Buscar, <code>Ctrl+H</code> Reemplazar, <code>Tab</code> insertar sangría de 4 espacios.</p>
@@ -7011,6 +7023,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Raccourcis courants</b> : <code>Ctrl+S</code> Télécharger Markdown, <code>Ctrl+Z</code> Annuler, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rétablir, <code>Ctrl+B</code> Gras, <code>Ctrl+I</code> Italique, <code>Ctrl+U</code> Souligné, <code>Ctrl+K</code> Lien, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Rechercher, <code>Ctrl+H</code> Remplacer, <code>Tab</code> insérer une indentation de 4 espaces.</p>
@@ -7191,6 +7204,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Häufige Tastenkürzel</b>: <code>Ctrl+S</code> Markdown herunterladen, <code>Ctrl+Z</code> Rückgängig, <code>Ctrl+Y / Ctrl+Shift+Z</code> Wiederherstellen, <code>Ctrl+B</code> Fett, <code>Ctrl+I</code> Kursiv, <code>Ctrl+U</code> Unterstrichen, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Bild, <code>Ctrl+F</code> Suchen, <code>Ctrl+H</code> Ersetzen, <code>Tab</code> 4 Leerzeichen Einzug einfügen.</p>
@@ -7371,6 +7385,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Частые горячие клавиши</b>: <code>Ctrl+S</code> Скачать Markdown, <code>Ctrl+Z</code> Отменить, <code>Ctrl+Y / Ctrl+Shift+Z</code> Повторить, <code>Ctrl+B</code> Жирный, <code>Ctrl+I</code> Курсив, <code>Ctrl+U</code> Подчеркнутый, <code>Ctrl+K</code> Ссылка, <code>Ctrl+Shift+K</code> Изображение, <code>Ctrl+F</code> Найти, <code>Ctrl+H</code> Заменить, <code>Tab</code> вставить отступ в 4 пробела.</p>
@@ -7551,6 +7566,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atalhos comuns</b>: <code>Ctrl+S</code> Baixar Markdown, <code>Ctrl+Z</code> Desfazer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Refazer, <code>Ctrl+B</code> Negrito, <code>Ctrl+I</code> Itálico, <code>Ctrl+U</code> Sublinhado, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Imagem, <code>Ctrl+F</code> Localizar, <code>Ctrl+H</code> Substituir, <code>Tab</code> inserir recuo de 4 espaços.</p>
@@ -8999,6 +9015,7 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
         html = restoreMath(html, placeholders);
       }
 
+      if (preview.classList.contains('table-selecting')) clearPreviewColumns();
       preview.innerHTML = '<div class="markdown-body">' + html + '</div>';
       if (previewBodyObserver) {
         previewBodyObserver.disconnect();
@@ -11235,6 +11252,104 @@ ${'</scr' + 'ipt>'}
     }, true);
     window.addEventListener('resize', drawColumnSelection);
     // Column editing END
+
+    // Preview table selection BEGIN
+    function previewTableRange(anchor, head) {
+      const table = anchor.closest('table');
+      const full = anchor.parentElement.parentElement === table.tHead &&
+                   head.parentElement.parentElement === table.tHead;
+      const a = anchor.parentElement.rowIndex, b = head.parentElement.rowIndex;
+      const left = Math.min(anchor.cellIndex, head.cellIndex);
+      const right = Math.max(anchor.cellIndex, head.cellIndex);
+      const rows = [];
+      for (let i = full ? 0 : Math.min(a,b); i <= (full ? table.rows.length-1 : Math.max(a,b)); i++) {
+        const row = [];
+        for (let j = left; j <= right; j++) row.push(table.rows[i].cells[j]);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function previewTableText(rows) {
+      // Keep embedded line breaks and tabs from splitting a cell in a spreadsheet.
+      return rows.map(row => row.map(cell =>
+        cell ? cell.innerText.replace(/[\r\n\t]+/g, ' ') : ''
+      ).join('\t')).join('\n');
+    }
+
+    let previewAnchor = null, previewHead = null, previewDragging = false;
+    const tableSelectionClass = 'table-selecting';
+    function clearPreviewColumns() {
+      preview.classList.remove(tableSelectionClass);
+      preview.querySelectorAll('.table-selected').forEach(cell => cell.classList.remove('table-selected'));
+      previewAnchor = previewHead = null;
+      previewDragging = false;
+    }
+
+    function extendPreviewColumns(cell) {
+      if (!cell || cell === previewHead || cell.closest('table') !== previewAnchor.closest('table')) return;
+      previewHead = cell;
+      preview.querySelectorAll('.table-selected').forEach(item => item.classList.remove('table-selected'));
+      for (const row of previewTableRange(previewAnchor, cell)) {
+        for (const item of row) item?.classList.add('table-selected');
+      }
+    }
+
+    preview.addEventListener('keydown', event => {
+      if (event.target !== preview) return;
+      const active = preview.classList.contains(tableSelectionClass);
+      if ((event.key === 'Alt' || event.key === 'Shift') && event.altKey && event.shiftKey && !event.repeat) {
+        event.preventDefault();
+        if (active) clearPreviewColumns();
+        else preview.classList.add(tableSelectionClass);
+      } else if (active && event.key === 'Escape') {
+        event.preventDefault();
+        clearPreviewColumns();
+      } else if (previewHead && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) {
+        event.preventDefault();
+        const rows = previewHead.closest('table').rows;
+        const y = previewHead.parentElement.rowIndex + (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0);
+        const x = previewHead.cellIndex + (event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0);
+        const next = rows[y]?.cells[x];
+        if (next) {
+          extendPreviewColumns(next);
+          next.scrollIntoView({block:'nearest', inline:'nearest'});
+        }
+      }
+    });
+    document.addEventListener('mousedown', event => {
+      if (event.button !== 0) return;
+      const inside = preview.contains(event.target);
+      if (inside && columnMode) setColumnMode(false);
+      const start = inside && ((event.altKey && event.shiftKey) ||
+        (!previewAnchor && preview.classList.contains(tableSelectionClass)));
+      if (preview.classList.contains(tableSelectionClass)) clearPreviewColumns();
+      const cell = start && event.target.closest('th, td');
+      if (!cell) return;
+      event.preventDefault();
+      preview.focus({preventScroll:true});
+      window.getSelection()?.removeAllRanges();
+      preview.classList.add(tableSelectionClass);
+      previewAnchor = cell;
+      previewDragging = true;
+      extendPreviewColumns(cell);
+    });
+    document.addEventListener('mousemove', event => {
+      if (previewDragging) extendPreviewColumns(event.target.closest('th, td'));
+    });
+    document.addEventListener('mouseup', () => { previewDragging = false; });
+    window.addEventListener('blur', () => { previewDragging = false; });
+    preview.addEventListener('blur', clearPreviewColumns);
+    preview.addEventListener('click', event => {
+      if (previewAnchor) event.preventDefault();
+    }, true);
+    preview.addEventListener('copy', event => {
+      if (!previewAnchor || !preview.contains(previewAnchor) || !event.clipboardData) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', previewTableText(previewTableRange(previewAnchor, previewHead)));
+    });
+    // Preview table selection END
+
 
     // 拖放文件打开
     const dropOverlay = document.getElementById('drop-overlay');
