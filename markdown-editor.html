@@ -612,6 +612,26 @@
       padding: 10px 14px;
       text-align: left;
     }
+    @media screen {
+      #preview table { cursor: cell; user-select: none; }
+      #preview [data-selection-edges] {
+        position: relative;
+        background: #d9d9d9;
+        color: #222;
+      }
+      #preview .table-anchor { background: #fff; }
+      #preview [data-selection-edges]::after {
+        content: "";
+        position: absolute;
+        inset: -0.5px;
+        pointer-events: none;
+        border: 0 solid var(--accent);
+      }
+      #preview [data-selection-edges~="top"]::after { border-top-width: 1px; }
+      #preview [data-selection-edges~="bottom"]::after { border-bottom-width: 1px; }
+      #preview [data-selection-edges~="left"]::after { border-left-width: 1px; }
+      #preview [data-selection-edges~="right"]::after { border-right-width: 1px; }
+    }
     .preview-content th { background: var(--surface); font-weight: 600; color: var(--text); }
     .preview-content img { max-width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
     [data-theme="dark"] .preview-content img { opacity: 0.95; }
@@ -1289,7 +1309,7 @@
             <div class="filename-slot"><input type="text" id="filename" value="未命名文档" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"></div>
           </div>
         </div>
-        <div class="preview-content" id="preview"></div>
+        <div class="preview-content" id="preview" tabindex="-1"></div>
       </div>
       <div class="resizer" id="outline-resizer"></div>
       <div class="pane outline-pane" id="outline-pane">
@@ -2822,6 +2842,7 @@
         html = restoreMath(html, placeholders);
       }
 
+      if (preview.querySelector('[data-selection-edges]')) clearPreviewColumns();
       preview.innerHTML = '<div class="markdown-body">' + html + '</div>';
       if (previewBodyObserver) {
         previewBodyObserver.disconnect();
@@ -5058,6 +5079,89 @@ ${'</scr' + 'ipt>'}
     }, true);
     window.addEventListener('resize', drawColumnSelection);
     // Column editing END
+
+    // Preview table selection BEGIN
+    function previewTableRange(anchor, head) {
+      const table = anchor.closest('table');
+      const a = anchor.parentElement.rowIndex, b = head.parentElement.rowIndex;
+      const left = Math.min(anchor.cellIndex, head.cellIndex);
+      const right = Math.max(anchor.cellIndex, head.cellIndex);
+      const rows = [];
+      for (let i = Math.min(a,b); i <= Math.max(a,b); i++) {
+        const row = [];
+        for (let j = left; j <= right; j++) row.push(table.rows[i].cells[j]);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function previewTableText(rows) {
+      // Keep embedded line breaks and tabs from splitting a cell in a spreadsheet.
+      return rows.map(row => row.map(cell =>
+        cell ? cell.innerText.replace(/[\r\n\t]+/g, ' ') : ''
+      ).join('\t')).join('\n');
+    }
+
+    let previewAnchor = null, previewHead = null, previewDragging = false;
+    function removeTableHighlight() {
+      preview.querySelectorAll('[data-selection-edges]').forEach(cell => {
+        delete cell.dataset.selectionEdges;
+        cell.classList.remove('table-anchor');
+      });
+    }
+    function clearPreviewColumns() {
+      if (previewAnchor) removeTableHighlight();
+      previewAnchor = previewHead = null;
+      previewDragging = false;
+    }
+
+    function extendPreviewColumns(cell) {
+      if (!cell || cell === previewHead || cell.closest('table') !== previewAnchor.closest('table')) return;
+      if (previewHead) removeTableHighlight();
+      previewHead = cell;
+      const rows = previewTableRange(previewAnchor, cell);
+      rows.forEach((row, y) => row.forEach((item, x) => {
+        if (!item) return;
+        const edges = [];
+        if (y === 0) edges.push('top');
+        if (y === rows.length - 1) edges.push('bottom');
+        if (x === 0) edges.push('left');
+        if (x === row.length - 1) edges.push('right');
+        item.dataset.selectionEdges = edges.join(' ');
+      }));
+      previewAnchor.classList.add('table-anchor');
+    }
+
+    document.addEventListener('mousedown', event => {
+      if (event.button !== 0) return;
+      clearPreviewColumns();
+      if (!preview.contains(event.target)) return;
+      if (columnMode) setColumnMode(false);
+      const cell = event.target.closest('th, td');
+      if (!cell || !cell.closest('table')) return;
+      event.preventDefault();
+      preview.focus({preventScroll:true});
+      window.getSelection()?.removeAllRanges();
+      previewAnchor = cell;
+      previewDragging = true;
+      extendPreviewColumns(cell);
+    });
+    document.addEventListener('mousemove', event => {
+      if (previewDragging) extendPreviewColumns(event.target.closest('th, td'));
+    });
+    document.addEventListener('mouseup', () => { previewDragging = false; });
+    window.addEventListener('blur', () => { previewDragging = false; });
+    preview.addEventListener('blur', clearPreviewColumns);
+    preview.addEventListener('click', event => {
+      if (previewAnchor && previewAnchor !== previewHead) event.preventDefault();
+    }, true);
+    preview.addEventListener('copy', event => {
+      if (!previewAnchor || !preview.contains(previewAnchor) || !event.clipboardData) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', previewTableText(previewTableRange(previewAnchor, previewHead)));
+    });
+    // Preview table selection END
+
 
     // 拖放文件打开
     const dropOverlay = document.getElementById('drop-overlay');

@@ -105,7 +105,7 @@ test('right pane is preview-only with no source-mode runtime', () => {
     assert.equal(html.includes(dead), false, dead);
   }
   assert.doesNotMatch(html, /class="preview-toggle"/);
-  assert.match(html, /<div class="preview-content" id="preview"><\/div>/);
+  assert.match(html, /<div class="preview-content" id="preview" tabindex="-1"><\/div>/);
   assert.match(html, /function exportPDF\(\) \{/);
   assert.match(html, /function openExportImageModal\(\) \{/);
 });
