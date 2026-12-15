@@ -25,7 +25,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>在预览表格中按住 <code>Alt+Shift</code> 点击表头选整列，或拖动选择多个单元格。方向键调整范围，Ctrl/Cmd+C 复制，Esc 退出。</li>
+  <li>在预览表格中单击或拖动选择单元格，Ctrl/Cmd+C 复制。单击其他单元格重新选择，单击表格外清除选区。</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷键</b>：<code>Ctrl+S</code> 下载 Markdown，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
@@ -206,7 +206,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>常用快捷鍵</b>：<code>Ctrl+S</code> 下載 Markdown，<code>Ctrl+Z</code> 復原，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 粗體，<code>Ctrl+I</code> 斜體，<code>Ctrl+U</code> 底線，<code>Ctrl+K</code> 連結，<code>Ctrl+Shift+K</code> 圖片，<code>Ctrl+F</code> 尋找，<code>Ctrl+H</code> 取代，<code>Tab</code> 插入 4 空格縮排。</p>
@@ -387,7 +387,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Common shortcuts</b>: <code>Ctrl+S</code> Download Markdown, <code>Ctrl+Z</code> Undo, <code>Ctrl+Y / Ctrl+Shift+Z</code> Redo, <code>Ctrl+B</code> Bold, <code>Ctrl+I</code> Italic, <code>Ctrl+U</code> Underline, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Find, <code>Ctrl+H</code> Replace, <code>Tab</code> insert 4-space indent.</p>
@@ -568,7 +568,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
@@ -749,7 +749,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>자주 사용하는 단축키</b>: <code>Ctrl+S</code> Markdown 다운로드, <code>Ctrl+Z</code> 실행 취소, <code>Ctrl+Y / Ctrl+Shift+Z</code> 다시 실행, <code>Ctrl+B</code> 굵게, <code>Ctrl+I</code> 기울임, <code>Ctrl+U</code> 밑줄, <code>Ctrl+K</code> 링크, <code>Ctrl+Shift+K</code> 이미지, <code>Ctrl+F</code> 찾기, <code>Ctrl+H</code> 바꾸기, <code>Tab</code> 4칸 들여쓰기.</p>
@@ -930,7 +930,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atajos comunes</b>: <code>Ctrl+S</code> Descargar Markdown, <code>Ctrl+Z</code> Deshacer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rehacer, <code>Ctrl+B</code> Negrita, <code>Ctrl+I</code> Cursiva, <code>Ctrl+U</code> Subrayado, <code>Ctrl+K</code> Enlace, <code>Ctrl+Shift+K</code> Imagen, <code>Ctrl+F</code> Buscar, <code>Ctrl+H</code> Reemplazar, <code>Tab</code> insertar sangría de 4 espacios.</p>
@@ -1111,7 +1111,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Raccourcis courants</b> : <code>Ctrl+S</code> Télécharger Markdown, <code>Ctrl+Z</code> Annuler, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rétablir, <code>Ctrl+B</code> Gras, <code>Ctrl+I</code> Italique, <code>Ctrl+U</code> Souligné, <code>Ctrl+K</code> Lien, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Rechercher, <code>Ctrl+H</code> Remplacer, <code>Tab</code> insérer une indentation de 4 espaces.</p>
@@ -1292,7 +1292,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Häufige Tastenkürzel</b>: <code>Ctrl+S</code> Markdown herunterladen, <code>Ctrl+Z</code> Rückgängig, <code>Ctrl+Y / Ctrl+Shift+Z</code> Wiederherstellen, <code>Ctrl+B</code> Fett, <code>Ctrl+I</code> Kursiv, <code>Ctrl+U</code> Unterstrichen, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Bild, <code>Ctrl+F</code> Suchen, <code>Ctrl+H</code> Ersetzen, <code>Tab</code> 4 Leerzeichen Einzug einfügen.</p>
@@ -1473,7 +1473,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Частые горячие клавиши</b>: <code>Ctrl+S</code> Скачать Markdown, <code>Ctrl+Z</code> Отменить, <code>Ctrl+Y / Ctrl+Shift+Z</code> Повторить, <code>Ctrl+B</code> Жирный, <code>Ctrl+I</code> Курсив, <code>Ctrl+U</code> Подчеркнутый, <code>Ctrl+K</code> Ссылка, <code>Ctrl+Shift+K</code> Изображение, <code>Ctrl+F</code> Найти, <code>Ctrl+H</code> Заменить, <code>Tab</code> вставить отступ в 4 пробела.</p>
@@ -1654,7 +1654,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
-  <li>Hold <code>Alt+Shift</code> and click a preview table header for a whole column or drag across cells. Use Ctrl/Cmd+C to copy, Esc to exit.</li>
+  <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
 <p><b>Atalhos comuns</b>: <code>Ctrl+S</code> Baixar Markdown, <code>Ctrl+Z</code> Desfazer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Refazer, <code>Ctrl+B</code> Negrito, <code>Ctrl+I</code> Itálico, <code>Ctrl+U</code> Sublinhado, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Imagem, <code>Ctrl+F</code> Localizar, <code>Ctrl+H</code> Substituir, <code>Tab</code> inserir recuo de 4 espaços.</p>

@@ -612,11 +612,25 @@
       padding: 10px 14px;
       text-align: left;
     }
-    #preview.table-selecting table { cursor: crosshair; user-select: none; }
-    #preview.table-selecting .table-selected {
-      background-color: rgba(70, 145, 255, .28);
-      outline: 1px solid var(--accent);
-      outline-offset: -1px;
+    @media screen {
+      #preview table { cursor: cell; user-select: none; }
+      #preview [data-selection-edges] {
+        position: relative;
+        background: #d9d9d9;
+        color: #222;
+      }
+      #preview .table-anchor { background: #fff; }
+      #preview [data-selection-edges]::after {
+        content: "";
+        position: absolute;
+        inset: -0.5px;
+        pointer-events: none;
+        border: 0 solid var(--accent);
+      }
+      #preview [data-selection-edges~="top"]::after { border-top-width: 1px; }
+      #preview [data-selection-edges~="bottom"]::after { border-bottom-width: 1px; }
+      #preview [data-selection-edges~="left"]::after { border-left-width: 1px; }
+      #preview [data-selection-edges~="right"]::after { border-right-width: 1px; }
     }
     .preview-content th { background: var(--surface); font-weight: 600; color: var(--text); }
     .preview-content img { max-width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -2828,7 +2842,7 @@
         html = restoreMath(html, placeholders);
       }
 
-      if (preview.classList.contains('table-selecting')) clearPreviewColumns();
+      if (preview.querySelector('[data-selection-edges]')) clearPreviewColumns();
       preview.innerHTML = '<div class="markdown-body">' + html + '</div>';
       if (previewBodyObserver) {
         previewBodyObserver.disconnect();
@@ -5069,13 +5083,11 @@ ${'</scr' + 'ipt>'}
     // Preview table selection BEGIN
     function previewTableRange(anchor, head) {
       const table = anchor.closest('table');
-      const full = anchor.parentElement.parentElement === table.tHead &&
-                   head.parentElement.parentElement === table.tHead;
       const a = anchor.parentElement.rowIndex, b = head.parentElement.rowIndex;
       const left = Math.min(anchor.cellIndex, head.cellIndex);
       const right = Math.max(anchor.cellIndex, head.cellIndex);
       const rows = [];
-      for (let i = full ? 0 : Math.min(a,b); i <= (full ? table.rows.length-1 : Math.max(a,b)); i++) {
+      for (let i = Math.min(a,b); i <= Math.max(a,b); i++) {
         const row = [];
         for (let j = left; j <= right; j++) row.push(table.rows[i].cells[j]);
         rows.push(row);
@@ -5091,58 +5103,45 @@ ${'</scr' + 'ipt>'}
     }
 
     let previewAnchor = null, previewHead = null, previewDragging = false;
-    const tableSelectionClass = 'table-selecting';
+    function removeTableHighlight() {
+      preview.querySelectorAll('[data-selection-edges]').forEach(cell => {
+        delete cell.dataset.selectionEdges;
+        cell.classList.remove('table-anchor');
+      });
+    }
     function clearPreviewColumns() {
-      preview.classList.remove(tableSelectionClass);
-      preview.querySelectorAll('.table-selected').forEach(cell => cell.classList.remove('table-selected'));
+      if (previewAnchor) removeTableHighlight();
       previewAnchor = previewHead = null;
       previewDragging = false;
     }
 
     function extendPreviewColumns(cell) {
       if (!cell || cell === previewHead || cell.closest('table') !== previewAnchor.closest('table')) return;
+      if (previewHead) removeTableHighlight();
       previewHead = cell;
-      preview.querySelectorAll('.table-selected').forEach(item => item.classList.remove('table-selected'));
-      for (const row of previewTableRange(previewAnchor, cell)) {
-        for (const item of row) item?.classList.add('table-selected');
-      }
+      const rows = previewTableRange(previewAnchor, cell);
+      rows.forEach((row, y) => row.forEach((item, x) => {
+        if (!item) return;
+        const edges = [];
+        if (y === 0) edges.push('top');
+        if (y === rows.length - 1) edges.push('bottom');
+        if (x === 0) edges.push('left');
+        if (x === row.length - 1) edges.push('right');
+        item.dataset.selectionEdges = edges.join(' ');
+      }));
+      previewAnchor.classList.add('table-anchor');
     }
 
-    preview.addEventListener('keydown', event => {
-      if (event.target !== preview) return;
-      const active = preview.classList.contains(tableSelectionClass);
-      if ((event.key === 'Alt' || event.key === 'Shift') && event.altKey && event.shiftKey && !event.repeat) {
-        event.preventDefault();
-        if (active) clearPreviewColumns();
-        else preview.classList.add(tableSelectionClass);
-      } else if (active && event.key === 'Escape') {
-        event.preventDefault();
-        clearPreviewColumns();
-      } else if (previewHead && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) {
-        event.preventDefault();
-        const rows = previewHead.closest('table').rows;
-        const y = previewHead.parentElement.rowIndex + (event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0);
-        const x = previewHead.cellIndex + (event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0);
-        const next = rows[y]?.cells[x];
-        if (next) {
-          extendPreviewColumns(next);
-          next.scrollIntoView({block:'nearest', inline:'nearest'});
-        }
-      }
-    });
     document.addEventListener('mousedown', event => {
       if (event.button !== 0) return;
-      const inside = preview.contains(event.target);
-      if (inside && columnMode) setColumnMode(false);
-      const start = inside && ((event.altKey && event.shiftKey) ||
-        (!previewAnchor && preview.classList.contains(tableSelectionClass)));
-      if (preview.classList.contains(tableSelectionClass)) clearPreviewColumns();
-      const cell = start && event.target.closest('th, td');
-      if (!cell) return;
+      clearPreviewColumns();
+      if (!preview.contains(event.target)) return;
+      if (columnMode) setColumnMode(false);
+      const cell = event.target.closest('th, td');
+      if (!cell || !cell.closest('table')) return;
       event.preventDefault();
       preview.focus({preventScroll:true});
       window.getSelection()?.removeAllRanges();
-      preview.classList.add(tableSelectionClass);
       previewAnchor = cell;
       previewDragging = true;
       extendPreviewColumns(cell);
@@ -5154,7 +5153,7 @@ ${'</scr' + 'ipt>'}
     window.addEventListener('blur', () => { previewDragging = false; });
     preview.addEventListener('blur', clearPreviewColumns);
     preview.addEventListener('click', event => {
-      if (previewAnchor) event.preventDefault();
+      if (previewAnchor && previewAnchor !== previewHead) event.preventDefault();
     }, true);
     preview.addEventListener('copy', event => {
       if (!previewAnchor || !preview.contains(previewAnchor) || !event.clipboardData) return;
