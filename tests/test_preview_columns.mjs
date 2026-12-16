@@ -8,6 +8,7 @@ import vm from 'node:vm';
 
 const html = readFileSync('markdown-editor.html','utf8');
 const code = html.split('// Preview table selection BEGIN')[1].split('// Preview table selection END')[0];
+const pasteCode = html.split('// Table paste BEGIN')[1].split('// Table paste END')[0];
 const css = html.split('<style>')[1].split('</style>')[0];
 const api = vm.runInNewContext(code.split('let previewAnchor')[0] + '({previewTableRange,previewTableText})');
 const table = {tHead:{}, rows:[]};
@@ -28,7 +29,7 @@ test('reversed body drag keeps row order and empty cells',()=>{
   assert.equal(copy(header[0],first[0]),'A\n1');
 });
 
-test('Chrome handles preview gestures and copy events', t=>{
+test('Chrome handles preview gestures, single-column paste and HTML tables', t=>{
   const chrome = ['google-chrome','chromium'].find(bin=>spawnSync(bin,['--version']).status===0);
   if (!chrome && !process.env.GITHUB_ACTIONS) return t.skip('Chrome unavailable');
   assert.ok(chrome);
@@ -41,10 +42,16 @@ test('Chrome handles preview gestures and copy events', t=>{
       <script>
       const preview=document.querySelector('#preview'), columnMode=false;
       ${code}
+      const editor=document.createElement('textarea'), editorCompositionActive=false;
+      const pushHistory=()=>{},recordHistory=()=>{},updatePreview=()=>{},updateCount=()=>{},autoSave=()=>{};
+      ${pasteCode}
+      editor.addEventListener('paste', handleTablePaste);
+      let clipboard;
       const mouse=(el,type,mods={})=>el.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,...mods}));
       const copy=()=>{
         const data=new DataTransfer();
         document.activeElement.dispatchEvent(new ClipboardEvent('copy',{clipboardData:data,bubbles:true,cancelable:true}));
+        clipboard=data;
         return data.getData('text/plain');
       };
       const cells=preview.querySelectorAll('th,td');
@@ -58,6 +65,12 @@ test('Chrome handles preview gestures and copy events', t=>{
       results.push(copy());
       drag(1,5);
       results.push(copy());
+      editor.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clipboard,cancelable:true}));
+      results.push(editor.value);
+      const rich='<table><tr><th>H</th></tr><tr><td><b>A</b><br>B|C</td></tr></table>';
+      results.push(clipboardTableMarkdown('ignored',rich));
+      results.push(clipboardTableMarkdown('','<p>intro</p>'+rich));
+      results.push(clipboardTableMarkdown('','<table><tr><td colspan="2">x</td></tr></table>'));
       drag(5,2);
       results.push(copy(),getComputedStyle(cells[5]).backgroundColor,getComputedStyle(cells[2]).backgroundColor);
       const borders = getComputedStyle(cells[2],'::after');
@@ -66,12 +79,12 @@ test('Chrome handles preview gestures and copy events', t=>{
       results.push(copy(),preview.querySelectorAll('[data-selection-edges]').length);
       mouse(document.body,'mousedown');
       results.push(copy(),preview.querySelectorAll('[data-selection-edges]').length);
-      document.body.textContent=JSON.stringify(results);
+      document.body.textContent=encodeURIComponent(JSON.stringify(results));
       </script>`);
     const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-gpu','--user-data-dir='+dir,'--dump-dom','file://'+file],{encoding:'utf8',timeout:20000});
     assert.equal(run.status,0,run.stderr);
-    const expected = ['B','B\n2\n','1\t2\n3\t','rgb(255, 255, 255)','rgb(217, 217, 217)',
+    const expected = ['B','B\n2\n','| B |\n| --- |\n| 2 |\n|  |','| H |\n| --- |\n| A<br>B\\|C |','','','1\t2\n3\t','rgb(255, 255, 255)','rgb(217, 217, 217)',
       '1px','1px','0px','0px','rgb(0, 153, 102)','A\tB',2,'',0];
-    assert.ok(run.stdout.includes(JSON.stringify(expected)),run.stdout);
+    assert.ok(run.stdout.includes(encodeURIComponent(JSON.stringify(expected))),run.stdout);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });

@@ -25,6 +25,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>在编辑区粘贴表格会自动转成 Markdown，首行为表头。Ctrl+Shift+V 原样粘贴，Ctrl+Z 撤销。</li>
   <li>在预览表格中单击或拖动选择单元格，Ctrl/Cmd+C 复制。单击其他单元格重新选择，单击表格外清除选区。</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -206,6 +207,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -387,6 +389,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -568,6 +571,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -749,6 +753,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -930,6 +935,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -1111,6 +1117,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -1292,6 +1299,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -1473,6 +1481,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
@@ -1654,6 +1663,7 @@ const i18n = {
 </ul>
 <p><b>Column editing / 列编辑</b></p>
 <ul>
+  <li>Paste a table to convert it to Markdown with the first row as headers. Ctrl+Shift+V pastes plain text. Ctrl+Z undoes the insertion.</li>
   <li>Click or drag across preview table cells to select them. Copy with Ctrl/Cmd+C. Click another cell to start over or outside the table to clear.</li>
   <li>Press <code>Alt+Shift</code> in the editor to toggle column mode, then drag the mouse or use arrow keys to select a rectangle. Type or paste to edit multiple lines; press Esc to exit.</li>
 </ul>
