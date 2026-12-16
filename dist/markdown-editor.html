@@ -613,6 +613,8 @@
       text-align: left;
     }
     @media screen {
+      /* The selection itself indicates focus while the preview receives Copy. */
+      #preview:focus:has(.table-anchor) { outline: none; }
       #preview table { cursor: cell; user-select: none; }
       #preview [data-selection-edges] {
         position: relative;
@@ -623,14 +625,28 @@
       #preview [data-selection-edges]::after {
         content: "";
         position: absolute;
-        inset: -0.5px;
+        /* Bridge collapsed grid lines, keeping the painted edges inside the cell. */
+        inset: -1px;
         pointer-events: none;
         border: 0 solid var(--accent);
       }
-      #preview [data-selection-edges~="top"]::after { border-top-width: 1px; }
-      #preview [data-selection-edges~="bottom"]::after { border-bottom-width: 1px; }
-      #preview [data-selection-edges~="left"]::after { border-left-width: 1px; }
-      #preview [data-selection-edges~="right"]::after { border-right-width: 1px; }
+      #preview [data-selection-edges~="top"]::after { top: 0; border-top-width: 1px; }
+      #preview [data-selection-edges~="bottom"]::after { bottom: 0; border-bottom-width: 1px; }
+      #preview [data-selection-edges~="left"]::after { left: 0; border-left-width: 1px; }
+      #preview [data-selection-edges~="right"]::after { right: 0; border-right-width: 1px; }
+      /* Follow the table clip only at its physical corners. */
+      #preview table > :first-child > tr:first-child > [data-selection-edges]:first-child::after {
+        border-top-left-radius: var(--radius-sm);
+      }
+      #preview table > :first-child > tr:first-child > [data-selection-edges]:last-child::after {
+        border-top-right-radius: var(--radius-sm);
+      }
+      #preview table > :last-child > tr:last-child > [data-selection-edges]:first-child::after {
+        border-bottom-left-radius: var(--radius-sm);
+      }
+      #preview table > :last-child > tr:last-child > [data-selection-edges]:last-child::after {
+        border-bottom-right-radius: var(--radius-sm);
+      }
     }
     .preview-content th { background: var(--surface); font-weight: 600; color: var(--text); }
     .preview-content img { max-width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
