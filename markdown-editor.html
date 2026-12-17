@@ -592,8 +592,11 @@
       font-style: italic;
       font-size: 0.95em;
     }
+    /* One continuous rounded perimeter. Cells only own interior grid lines. */
     .preview-content table {
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--border);
       width: 100%;
       margin-bottom: 20px;
       border-radius: var(--radius-sm);
@@ -608,14 +611,23 @@
       height: auto;
     }
     .preview-content th, .preview-content td {
-      border: 1px solid var(--border);
+      border: 0;
       padding: 10px 14px;
       text-align: left;
     }
+    .preview-content tr > :is(th, td) + :is(th, td) {
+      border-left: 1px solid var(--border);
+    }
+    .preview-content tr + tr > :is(th, td),
+    .preview-content :is(thead, tbody) + :is(tbody, tfoot) > tr:first-child > :is(th, td) {
+      border-top: 1px solid var(--border);
+    }
     @media screen {
       /* The selection itself indicates focus while the preview receives Copy. */
-      #preview:focus:has(.table-anchor) { outline: none; }
+      #preview.has-table-selection { outline: none; }
       #preview table { cursor: cell; user-select: none; }
+      #preview table.table-fully-selected { border-color: var(--accent); }
+      #preview table.table-fully-selected [data-selection-edges]::after { content: none; }
       #preview [data-selection-edges] {
         position: relative;
         background: #d9d9d9;
@@ -625,7 +637,7 @@
       #preview [data-selection-edges]::after {
         content: "";
         position: absolute;
-        /* Bridge collapsed grid lines, keeping the painted edges inside the cell. */
+        /* Bridge interior grid lines, keeping the painted edges inside the cell. */
         inset: -1px;
         pointer-events: none;
         border: 0 solid var(--accent);
@@ -5207,13 +5219,17 @@ ${'</scr' + 'ipt>'}
 
     let previewAnchor = null, previewHead = null, previewDragging = false;
     function removeTableHighlight() {
+      previewAnchor.closest('table')?.classList.remove('table-fully-selected');
       preview.querySelectorAll('[data-selection-edges]').forEach(cell => {
         delete cell.dataset.selectionEdges;
         cell.classList.remove('table-anchor');
       });
     }
     function clearPreviewColumns() {
-      if (previewAnchor) removeTableHighlight();
+      if (previewAnchor) {
+        removeTableHighlight();
+        preview.classList.remove('has-table-selection');
+      }
       previewAnchor = previewHead = null;
       finishPreviewDrag();
     }
@@ -5223,6 +5239,10 @@ ${'</scr' + 'ipt>'}
       if (previewHead) removeTableHighlight();
       previewHead = cell;
       const rows = previewTableRange(previewAnchor, cell);
+      const table = previewAnchor.closest('table');
+      if (rows.length === table.rows.length && rows[0].length === table.rows[0].cells.length) {
+        table.classList.add('table-fully-selected');
+      }
       rows.forEach((row, y) => row.forEach((item, x) => {
         if (!item) return;
         const edges = [];
@@ -5243,6 +5263,7 @@ ${'</scr' + 'ipt>'}
       const cell = event.target.closest('th, td');
       if (!cell || !cell.closest('table')) return;
       event.preventDefault();
+      preview.classList.add('has-table-selection');
       preview.focus({preventScroll:true});
       window.getSelection()?.removeAllRanges();
       previewAnchor = cell;

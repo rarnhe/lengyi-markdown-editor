@@ -44,14 +44,14 @@ test('drag scroll accelerates near either edge and stays inside the source table
   assert.equal(step(500,100,500,0,499,16),0);
 });
 
-test('Chrome handles preview focus, rounded selection corners, edge scrolling, preview gestures, single-column paste and HTML tables', t=>{
+test('Chrome handles light/dark table borders, preview focus, rounded selection corners, edge scrolling, preview gestures, single-column paste and HTML tables', t=>{
   const chrome = ['google-chrome','chromium'].find(bin=>spawnSync(bin,['--version']).status===0);
   if (!chrome && !process.env.GITHUB_ACTIONS) return t.skip('Chrome unavailable');
   assert.ok(chrome);
   const dir = mkdtempSync(join(tmpdir(),'preview-test-'));
   try {
     const file = join(dir,'test.html');
-    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966} #preview:focus{outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
+    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966;outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
       <table><thead><tr><th>A</th><th>B</th></tr></thead>
       <tbody><tr><td>1</td><td><b>2</b></td></tr><tr><td>3</td><td></td></tr></tbody></table></div>
       <script>
@@ -75,7 +75,23 @@ test('Chrome handles preview focus, rounded selection corners, edge scrolling, p
         mouse(cells[b],'mousemove',{buttons:1});
         mouse(cells[b],'mouseup');
       };
+      const table=preview.querySelector('table');
       const results=[];
+      const outlineChecks=[];
+      const perimeter=color=>{
+        const style=getComputedStyle(table);
+        return style.borderCollapse==='separate' && style.borderSpacing.split(' ').every(v=>v==='0px') &&
+          ['Top','Right','Bottom','Left'].every(side=>
+            style['border'+side+'Width']==='1px' && style['border'+side+'Style']==='solid' &&
+            style['border'+side+'Color']===color) &&
+          ['TopLeft','TopRight','BottomLeft','BottomRight'].every(corner=>
+            style['border'+corner+'Radius']==='6px');
+      };
+      const gray=getComputedStyle(cells[2]).borderTopColor;
+      outlineChecks.push(perimeter(gray),getComputedStyle(cells[0]).borderTopWidth==='0px',
+        getComputedStyle(cells[2]).borderTopWidth==='1px',
+        getComputedStyle(cells[3]).borderLeftWidth==='1px',
+        getComputedStyle(cells[5]).borderBottomWidth==='0px');
       const frame=i=>getComputedStyle(cells[i],'::after');
       drag(1,1);
       const visuals=[document.activeElement===preview,getComputedStyle(preview).outlineStyle,
@@ -95,14 +111,34 @@ test('Chrome handles preview focus, rounded selection corners, edge scrolling, p
       results.push(borders.borderTopWidth,borders.borderLeftWidth,borders.borderRightWidth,borders.borderBottomWidth,borders.borderTopColor);
       visuals.push(borders.borderTopLeftRadius);
       drag(5,0);
-      visuals.push(frame(0).borderTopLeftRadius,frame(1).borderTopRightRadius,
+      outlineChecks.push(perimeter('rgb(0, 153, 102)'),frame(0).content==='none');
+      drag(0,1);
+      outlineChecks.push(perimeter(gray),frame(0).content!=='none');
+      visuals.push(frame(0).borderTopLeftRadius,frame(1).borderTopRightRadius);
+      drag(4,5);
+      visuals.push(
         frame(4).borderBottomLeftRadius,frame(5).borderBottomRightRadius,
-        frame(0).top,frame(0).left,frame(5).bottom,frame(5).right);
+        frame(4).top,frame(4).left,frame(5).bottom,frame(5).right);
       drag(0,1);
       results.push(copy(),preview.querySelectorAll('[data-selection-edges]').length);
       mouse(document.body,'mousedown');
       results.push(copy(),preview.querySelectorAll('[data-selection-edges]').length);
-      visuals.push(getComputedStyle(preview).outlineStyle);
+      outlineChecks.push(perimeter(gray));
+      document.documentElement.dataset.theme='dark';
+      const darkGray=getComputedStyle(cells[2]).borderTopColor;
+      outlineChecks.push(darkGray!==gray && perimeter(darkGray));
+      drag(0,5);
+      outlineChecks.push(perimeter('rgb(0, 153, 102)'));
+      mouse(document.body,'mousedown');
+      outlineChecks.push(perimeter(darkGray));
+      delete document.documentElement.dataset.theme;
+      document.body.dataset.perimeter=outlineChecks.join(',');
+      // The fixture always supplies an outline so its restoration is observable
+      // even when headless Chrome has no focused OS window.
+      visuals.push(preview.querySelector('.table-anchor')===null);
+      preview.blur();
+      preview.focus({preventScroll:true});
+      visuals.push(document.activeElement===preview,getComputedStyle(preview).outlineStyle);
       document.body.dataset.visuals=visuals.join(',');
       // Advance frames deterministically, using Chrome's actual layout and hit testing.
       let pending=null, clock=0;
@@ -116,7 +152,6 @@ test('Chrome handles preview focus, rounded selection corners, edge scrolling, p
         }
       };
       preview.style.cssText='height:160px;width:400px;flex:none;position:fixed;top:40px;left:30px;overflow:auto';
-      const table=preview.querySelector('table');
       for(let i=0;i<40;i++){
         const row=table.insertRow();
         row.insertCell().textContent='row'+i;
@@ -158,7 +193,8 @@ test('Chrome handles preview focus, rounded selection corners, edge scrolling, p
       </script>`);
     const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-gpu','--user-data-dir='+dir,'--dump-dom','file://'+file],{encoding:'utf8',timeout:20000});
     assert.equal(run.status,0,run.stderr);
-    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,solid"'),run.stdout);
+    assert.ok(run.stdout.includes('data-perimeter="'+Array(13).fill(true).join(',')+'"'),run.stdout);
+    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,true,true,solid"'),run.stdout);
     const expected = ['B','B\n2\n','| B |\n| --- |\n| 2 |\n|  |','| H |\n| --- |\n| A<br>B\\|C |','','','1\t2\n3\t','rgb(255, 255, 255)','rgb(217, 217, 217)',
       '1px','1px','0px','0px','rgb(0, 153, 102)','A\tB',2,'',0, ...Array(14).fill(true)];
     assert.ok(run.stdout.includes(encodeURIComponent(JSON.stringify(expected))),run.stdout);
