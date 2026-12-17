@@ -133,7 +133,11 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
       outlineChecks.push(perimeter(darkGray));
       delete document.documentElement.dataset.theme;
       document.body.dataset.perimeter=outlineChecks.join(',');
-      visuals.push(getComputedStyle(preview).outlineStyle);
+      // A synthetic outside mousedown does not establish a reliable focus target.
+      visuals.push(preview.querySelector('.table-anchor')===null);
+      preview.blur();
+      preview.focus({preventScroll:true});
+      visuals.push(document.activeElement===preview,getComputedStyle(preview).outlineStyle);
       document.body.dataset.visuals=visuals.join(',');
       // Advance frames deterministically, using Chrome's actual layout and hit testing.
       let pending=null, clock=0;
@@ -189,7 +193,7 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
     const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-gpu','--user-data-dir='+dir,'--dump-dom','file://'+file],{encoding:'utf8',timeout:20000});
     assert.equal(run.status,0,run.stderr);
     assert.ok(run.stdout.includes('data-perimeter="'+Array(13).fill(true).join(',')+'"'),run.stdout);
-    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,solid"'),run.stdout);
+    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,true,true,solid"'),run.stdout);
     const expected = ['B','B\n2\n','| B |\n| --- |\n| 2 |\n|  |','| H |\n| --- |\n| A<br>B\\|C |','','','1\t2\n3\t','rgb(255, 255, 255)','rgb(217, 217, 217)',
       '1px','1px','0px','0px','rgb(0, 153, 102)','A\tB',2,'',0, ...Array(14).fill(true)];
     assert.ok(run.stdout.includes(encodeURIComponent(JSON.stringify(expected))),run.stdout);
