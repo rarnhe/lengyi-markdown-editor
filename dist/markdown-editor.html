@@ -613,6 +613,8 @@
       text-align: left;
     }
     @media screen {
+      /* The selection itself indicates focus while the preview receives Copy. */
+      #preview:focus:has(.table-anchor) { outline: none; }
       #preview table { cursor: cell; user-select: none; }
       #preview [data-selection-edges] {
         position: relative;
@@ -623,14 +625,28 @@
       #preview [data-selection-edges]::after {
         content: "";
         position: absolute;
-        inset: -0.5px;
+        /* Bridge collapsed grid lines, keeping the painted edges inside the cell. */
+        inset: -1px;
         pointer-events: none;
         border: 0 solid var(--accent);
       }
-      #preview [data-selection-edges~="top"]::after { border-top-width: 1px; }
-      #preview [data-selection-edges~="bottom"]::after { border-bottom-width: 1px; }
-      #preview [data-selection-edges~="left"]::after { border-left-width: 1px; }
-      #preview [data-selection-edges~="right"]::after { border-right-width: 1px; }
+      #preview [data-selection-edges~="top"]::after { top: 0; border-top-width: 1px; }
+      #preview [data-selection-edges~="bottom"]::after { bottom: 0; border-bottom-width: 1px; }
+      #preview [data-selection-edges~="left"]::after { left: 0; border-left-width: 1px; }
+      #preview [data-selection-edges~="right"]::after { right: 0; border-right-width: 1px; }
+      /* Follow the table clip only at its physical corners. */
+      #preview table > :first-child > tr:first-child > [data-selection-edges]:first-child::after {
+        border-top-left-radius: var(--radius-sm);
+      }
+      #preview table > :first-child > tr:first-child > [data-selection-edges]:last-child::after {
+        border-top-right-radius: var(--radius-sm);
+      }
+      #preview table > :last-child > tr:last-child > [data-selection-edges]:first-child::after {
+        border-bottom-left-radius: var(--radius-sm);
+      }
+      #preview table > :last-child > tr:last-child > [data-selection-edges]:last-child::after {
+        border-bottom-right-radius: var(--radius-sm);
+      }
     }
     .preview-content th { background: var(--surface); font-weight: 600; color: var(--text); }
     .preview-content img { max-width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -11396,7 +11412,7 @@ ${'</scr' + 'ipt>'}
     function clearPreviewColumns() {
       if (previewAnchor) removeTableHighlight();
       previewAnchor = previewHead = null;
-      previewDragging = false;
+      finishPreviewDrag();
     }
 
     function extendPreviewColumns(cell) {
@@ -11430,11 +11446,67 @@ ${'</scr' + 'ipt>'}
       previewDragging = true;
       extendPreviewColumns(cell);
     });
+    // Keep tracking the cell under a stationary pointer as the preview scrolls.
+    let previewFrame = null, previewPoint = null, lastPreviewTime = null;
+    function cancelPreviewScroll() {
+      if (previewFrame !== null) cancelAnimationFrame(previewFrame);
+      previewFrame = lastPreviewTime = previewPoint = null;
+    }
+    function finishPreviewDrag() {
+      previewDragging = false;
+      cancelPreviewScroll();
+    }
+
+    function previewScrollStep(y, top, bottom, tableTop, tableBottom, elapsed) {
+      const band = Math.min(32, (bottom - top) / 4);
+      if (band <= 0) return 0;
+      const distance = Math.min(y - top, bottom - y);
+      if (distance >= band) return 0;
+      const speed = 90 + 630 * (1 - Math.max(0, distance) / band);
+      const step = Math.ceil(speed * Math.min(elapsed, 40) / 1000);
+      return y < top + band
+        ? -Math.min(step, Math.max(0, Math.ceil(top - tableTop)))
+        : Math.min(step, Math.max(0, Math.ceil(tableBottom - bottom)));
+    }
+
+    function scrollPreviewSelection(time) {
+      previewFrame = null;
+      if (!previewDragging || !preview.contains(previewAnchor)) return finishPreviewDrag();
+      const {x, y} = previewPoint;
+      const pane = preview.getBoundingClientRect();
+      const top = pane.top + preview.clientTop, bottom = top + preview.clientHeight;
+      const table = previewAnchor.closest('table');
+      const bounds = table.getBoundingClientRect();
+      const elapsed = lastPreviewTime === null ? 16 : time - lastPreviewTime;
+      const step = previewScrollStep(y, top, bottom, bounds.top, bounds.bottom, elapsed);
+      const old = preview.scrollTop;
+      if (step) preview.scrollTop += step;
+      const moved = preview.scrollTop - old;
+      // Clamp to the visible part of this table even when the pointer overshoots.
+      const left = Math.max(pane.left + preview.clientLeft, bounds.left);
+      const right = Math.min(pane.left + preview.clientLeft + preview.clientWidth, bounds.right);
+      const first = Math.max(top, bounds.top - moved);
+      const last = Math.min(bottom, bounds.bottom - moved);
+      if (right > left && last > first) {
+        const target = document.elementFromPoint(
+          Math.max(left + 2, Math.min(x, right - 2)),
+          Math.max(first + 2, Math.min(y, last - 2)));
+        extendPreviewColumns(target?.closest('th, td'));
+      }
+      if (!moved) return cancelPreviewScroll();
+      lastPreviewTime = time;
+      previewFrame = requestAnimationFrame(scrollPreviewSelection);
+    }
+
     document.addEventListener('mousemove', event => {
-      if (previewDragging) extendPreviewColumns(event.target.closest('th, td'));
+      if (!previewDragging) return;
+      if (!(event.buttons & 1)) return finishPreviewDrag();
+      extendPreviewColumns(event.target.closest('th, td'));
+      previewPoint = {x:event.clientX, y:event.clientY};
+      if (previewFrame === null) previewFrame = requestAnimationFrame(scrollPreviewSelection);
     });
-    document.addEventListener('mouseup', () => { previewDragging = false; });
-    window.addEventListener('blur', () => { previewDragging = false; });
+    document.addEventListener('mouseup', finishPreviewDrag);
+    window.addEventListener('blur', finishPreviewDrag);
     preview.addEventListener('blur', clearPreviewColumns);
     preview.addEventListener('click', event => {
       if (previewAnchor && previewAnchor !== previewHead) event.preventDefault();
