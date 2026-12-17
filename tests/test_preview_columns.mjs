@@ -51,7 +51,7 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
   const dir = mkdtempSync(join(tmpdir(),'preview-test-'));
   try {
     const file = join(dir,'test.html');
-    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966} #preview:focus{outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
+    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966;outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
       <table><thead><tr><th>A</th><th>B</th></tr></thead>
       <tbody><tr><td>1</td><td><b>2</b></td></tr><tr><td>3</td><td></td></tr></tbody></table></div>
       <script>
@@ -133,7 +133,8 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
       outlineChecks.push(perimeter(darkGray));
       delete document.documentElement.dataset.theme;
       document.body.dataset.perimeter=outlineChecks.join(',');
-      // A synthetic outside mousedown does not establish a reliable focus target.
+      // The fixture always supplies an outline so its restoration is observable
+      // even when headless Chrome has no focused OS window.
       visuals.push(preview.querySelector('.table-anchor')===null);
       preview.blur();
       preview.focus({preventScroll:true});

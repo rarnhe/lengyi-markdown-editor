@@ -624,7 +624,7 @@
     }
     @media screen {
       /* The selection itself indicates focus while the preview receives Copy. */
-      #preview:focus:has(.table-anchor) { outline: none; }
+      #preview.has-table-selection { outline: none; }
       #preview table { cursor: cell; user-select: none; }
       #preview table.table-fully-selected { border-color: var(--accent); }
       #preview table.table-fully-selected [data-selection-edges]::after { content: none; }
@@ -5226,7 +5226,10 @@ ${'</scr' + 'ipt>'}
       });
     }
     function clearPreviewColumns() {
-      if (previewAnchor) removeTableHighlight();
+      if (previewAnchor) {
+        removeTableHighlight();
+        preview.classList.remove('has-table-selection');
+      }
       previewAnchor = previewHead = null;
       finishPreviewDrag();
     }
@@ -5260,6 +5263,7 @@ ${'</scr' + 'ipt>'}
       const cell = event.target.closest('th, td');
       if (!cell || !cell.closest('table')) return;
       event.preventDefault();
+      preview.classList.add('has-table-selection');
       preview.focus({preventScroll:true});
       window.getSelection()?.removeAllRanges();
       previewAnchor = cell;
