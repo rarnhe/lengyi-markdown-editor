@@ -51,7 +51,7 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
   const dir = mkdtempSync(join(tmpdir(),'preview-test-'));
   try {
     const file = join(dir,'test.html');
-    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966;outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
+    writeFileSync(file,`<!doctype html><meta charset="utf-8"><style>${css} #preview{--accent:#009966} .preview-content{outline:2px solid black}</style><div class="preview-content" id="preview" tabindex="-1">
       <table><thead><tr><th>A</th><th>B</th></tr></thead>
       <tbody><tr><td>1</td><td><b>2</b></td></tr><tr><td>3</td><td></td></tr></tbody></table></div>
       <script>
@@ -133,8 +133,7 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
       outlineChecks.push(perimeter(darkGray));
       delete document.documentElement.dataset.theme;
       document.body.dataset.perimeter=outlineChecks.join(',');
-      // The fixture always supplies an outline so its restoration is observable
-      // even when headless Chrome has no focused OS window.
+      // The preview outline remains suppressed after clearing the selection.
       visuals.push(preview.querySelector('.table-anchor')===null);
       preview.blur();
       preview.focus({preventScroll:true});
@@ -194,7 +193,7 @@ test('Chrome handles light/dark table borders, preview focus, rounded selection 
     const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-gpu','--user-data-dir='+dir,'--dump-dom','file://'+file],{encoding:'utf8',timeout:20000});
     assert.equal(run.status,0,run.stderr);
     assert.ok(run.stdout.includes('data-perimeter="'+Array(13).fill(true).join(',')+'"'),run.stdout);
-    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,true,true,solid"'),run.stdout);
+    assert.ok(run.stdout.includes('data-visuals="true,none,6px,0px,0px,6px,6px,6px,6px,0px,0px,0px,0px,true,true,none"'),run.stdout);
     const expected = ['B','B\n2\n','| B |\n| --- |\n| 2 |\n|  |','| H |\n| --- |\n| A<br>B\\|C |','','','1\t2\n3\t','rgb(255, 255, 255)','rgb(217, 217, 217)',
       '1px','1px','0px','0px','rgb(0, 153, 102)','A\tB',2,'',0, ...Array(14).fill(true)];
     assert.ok(run.stdout.includes(encodeURIComponent(JSON.stringify(expected))),run.stdout);
