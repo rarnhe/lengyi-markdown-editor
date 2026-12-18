@@ -28,13 +28,13 @@ jobs:
         shell: bash
         run: |
           set +e
-          npm install --prefix "$RUNNER_TEMP/offline-deps" --no-save --no-package-lock --ignore-scripts marked@15.0.12 katex@0.16.9 mermaid@10.9.3 dom-to-image-more@3.5.0 && node scripts/build-standalone.mjs "$RUNNER_TEMP/offline-deps/node_modules" && node tests/test_standalone.mjs
+          npm install --prefix "$RUNNER_TEMP/offline-deps" --no-save --no-package-lock --ignore-scripts marked@15.0.12 katex@0.16.9 mermaid@10.9.3 dom-to-image-more@3.5.0 && node scripts/build-standalone.mjs "$RUNNER_TEMP/offline-deps/node_modules" && node tests/test_standalone.mjs && node --test tests/test_preview_focus.mjs
           result=$?
           if [ "$result" -eq 0 ]; then
-            printf '\n## Standalone HTML\n\n- Build and dependency checks: **PASS**\n' >> test_report.md
+            printf '\n## Standalone HTML\n\n- Build, dependency and real-browser focus checks: **PASS**\n' >> test_report.md
           else
             sed -i 's/Result: \*\*PASS\*\*/Result: **FAIL**/' test_report.md
-            printf '\n## Standalone HTML\n\n- Build and dependency checks: **FAIL**\n' >> test_report.md
+            printf '\n## Standalone HTML\n\n- Build, dependency and real-browser focus checks: **FAIL**\n' >> test_report.md
           fi
           exit "$result"
       - name: Upload standalone HTML
