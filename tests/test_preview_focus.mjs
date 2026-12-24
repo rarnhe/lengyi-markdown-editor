@@ -134,6 +134,43 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         assert.deepEqual(await border(),gray);
       }
     }
+    async function visualCheck() {
+      const png = width=>{
+        const c=document.createElement('canvas');
+        c.width=width; c.height=40;
+        c.getContext('2d').fillRect(0,0,width,40);
+        return c.toDataURL();
+      };
+      const markdown='![near]('+png(36)+')\n\n'+'paragraph\n\n'.repeat(200)+'![far]('+png(52)+')';
+      setMarkdown(markdown);
+      updatePreview();
+      preview.scrollTop=0;
+      const [near,far]=preview.querySelectorAll('img');
+      const wait=async img=>{
+        for(let i=0;i<75 && !img.naturalWidth;i++) await new Promise(r=>setTimeout(r,30));
+        return img.naturalWidth;
+      };
+      const values=[await wait(near),far.hasAttribute('src'),getMarkdown()===markdown];
+      far.scrollIntoView();
+      values.push(await wait(far));
+      committedFilename='really.long.report.MARKDOWN';
+      filenameInput.value='edited.md';
+      commitFilenameChange();
+      const pane=document.querySelector('.editor-pane');
+      const button=pane.querySelector('.collapse-btn');
+      const title=pane.querySelector('.pane-title');
+      button.click();
+      values.push(getComputedStyle(pane.querySelector('.editor-heading')).display,
+        getComputedStyle(title).writingMode,title.textContent,button.querySelector('use').getAttribute('href'));
+      button.click();
+      values.push(filenameInput.value,document.getElementById('filename-suffix').textContent,
+        committedFilename,getComputedStyle(title).display,filenameInput.offsetWidth>0);
+      return values;
+    }
+    const visual=await send('Runtime.evaluate',{expression:'('+visualCheck.toString()+')()',awaitPromise:true,returnByValue:true});
+    assert.ok(!visual.exceptionDetails,JSON.stringify(visual.exceptionDetails));
+    assert.deepEqual(visual.result.value,[36,false,true,52,'none','vertical-rl','编辑','#icon-chevron-right','edited','.MARKDOWN','edited.MARKDOWN','none',true]);
+    console.log('Local PNG decoding, deferred second image, locked extension and collapsed heading PASS');
     // Chrome restricts origin-private storage under file://. Keep the file://
     // interaction checks above and exercise real OPFS handles on localhost.
     const page = readFileSync('dist/markdown-editor.html');
@@ -164,7 +201,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       const image = '![picture](data:image/png;base64,'+'A'.repeat(200000)+')';
       await put(root,'a.md','alpha');
       await put(sub,'a.md','beta\n'+image);
-      await put(sub,'c.markdown','gamma');
+      await put(sub,'c.md','gamma');
       await put(sub,'ignored.txt','skip');
       window.showDirectoryPicker = async()=>root;
       const click = id=>document.getElementById(id).click();
@@ -202,9 +239,19 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       filenameInput.value='c.markdown';
       commitFilenameChange();
       await wait();
-      results.push(filenameInput.value,await read(sub,'c.markdown'));
+      results.push(filenameInput.value,await read(sub,'c.md'));
       edit('draft');
       await folderEditor.backup();
+      const records=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('lengyi-workspace');
+        req.onsuccess=()=>{
+          const db=req.result;
+          const all=db.transaction('session').objectStore('session').getAll();
+          all.onsuccess=()=>{db.close();resolve(all.result);};
+          all.onerror=()=>reject(all.error);
+        };
+      });
+      if(records.length!==1 || records[0].markdown!==getMarkdown()) throw Error('Draft is not complete Markdown');
       await put(sub,'renamed.md','external');
       await select('a.md');
       results.push(editor.value.endsWith('draft'),await read(sub,'renamed.md'));
@@ -212,14 +259,14 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     const result=await send('Runtime.evaluate',{expression:'('+workspaceCheck.toString()+')()',awaitPromise:true,returnByValue:true});
     assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
-    assert.deepEqual(result.result.value,['alpha','a.md','alpha!',true,1,true,'alpha!','renamed.md',true,true,'renamed.md','gamma',true,'external']);
+    assert.deepEqual(result.result.value,['alpha','a','alpha!',true,1,true,'alpha!','renamed',true,true,'renamed','gamma',true,'external']);
     await send('Page.reload');
     await delay(400);
     for (let n=0;n<80;n++) {
       if (await evaluate("document.getElementById('editor')?.value.endsWith('draft') && !!window.folderEditor")) break;
       await delay(75);
     }
-    assert.equal(await evaluate('filenameInput.value'),'renamed.md');
+    assert.equal(await evaluate('filenameInput.value'),'renamed');
     assert.equal(await evaluate("getMarkdown().endsWith('?draft') && getMarkdown().includes('A'.repeat(200000))"),true);
     console.log('Recursive workspace, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {

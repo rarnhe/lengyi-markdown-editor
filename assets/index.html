@@ -333,7 +333,9 @@
     .app.reading-mode #image-link-overlay { display: none; }
     @media (max-width: 768px) { #image-link-overlay { display: none; } }
     .editor-pane.collapsed .pane-header > .collapse-btn { position: static; }
-    .editor-pane.collapsed .editor-heading { flex-direction: column; }
+    .editor-pane.collapsed .editor-heading, .editor-pane:not(.collapsed) .pane-title { display: none; }
+    #filename-suffix { flex:none; font-size:11px; font-weight:700; text-transform:none; letter-spacing:normal; }
+    .preview-content img[data-folded]:not([src]) { display:inline-block; min-width:1em; min-height:1em; }
     .editor-pane.collapsed #base64-status { display: none; }
     .collapse-btn {
       display: inline-flex;
@@ -1298,7 +1300,7 @@
       </div>
       <div class="toolbar-utilities" id="toolbar-utilities">
         <label id="import-action" for="importFile" onclick="handleImportClick(event)"><svg class="icon"><use href="#icon-upload"></use></svg> <span data-i18n="importBtn">导入</span></label>
-        <input type="file" id="importFile" accept=".md,.markdown,.txt" onchange="importFile(this)">
+        <input type="file" id="importFile" accept=".md,.markdown" onchange="importFile(this)">
         <div class="dropdown" id="export-dropdown">
           <button onclick="toggleExportMenu()" data-i18n-title="exportBtn"><svg class="icon"><use href="#icon-download"></use></svg> <span data-i18n="exportBtn">导出</span></button>
           <div class="dropdown-menu" id="export-menu">
@@ -1330,10 +1332,11 @@
       <div class="pane editor-pane">
         <div class="pane-header">
           <div class="editor-heading">
-            <div class="filename-slot"><input type="text" id="filename" value="未命名文档.md" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"></div>
+            <div class="filename-slot"><input type="text" id="filename" value="未命名文档" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"><span id="filename-suffix">.md</span></div>
             <span id="base64-status" role="status" aria-live="polite" hidden data-i18n="base64FoldedStatus">Base64图片已折叠</span>
           </div>
           <button class="collapse-btn" id="editor-collapse-btn" onclick="togglePane('editor')" title="收起编辑区"><svg class="icon icon-sm"><use href="#icon-chevron-left"></use></svg></button>
+          <span class="pane-title" data-i18n="editorPaneTitle">编辑</span>
         </div>
         <div class="editor-textarea-wrap">
           <textarea id="editor" data-i18n-placeholder="editorPlaceholder" placeholder="开始输入 Markdown..." spellcheck="false"></textarea>
@@ -1604,14 +1607,13 @@
     const editor = document.getElementById('editor');
     const preview = document.getElementById('preview');
     const filenameInput = document.getElementById('filename');
-    // Keep the real on-disk name including extension separate from the
-    // extension-free heading shown at the top of the rendered pane.
+    // Keep the exact suffix outside the editable basename.
     function normalizeMarkdownFilename(name) {
       const text = String(name || '').trim() || '未命名文档';
       return /\.(md|markdown)$/i.test(text) ? text : text + '.md';
     }
     function displayMarkdownFilename(name) {
-      return String(name || '');
+      return String(name || '').replace(/\.(md|markdown)$/i, '');
     }
     let committedFilename = normalizeMarkdownFilename(filenameInput.value);
     // Only user-selected FileSystemFileHandle objects grant disk writes.
@@ -1634,11 +1636,14 @@
     // Size the editable filename to its measured text instead of a fixed box.
     function updateFilenameWidth() {
       const slot = filenameInput.parentElement;
+      const suffix = document.getElementById('filename-suffix');
+      suffix.textContent = committedFilename.match(/\.(md|markdown)$/i)?.[0] || '.md';
+      filenameInput.title = committedFilename;
       const context = document.createElement('canvas').getContext('2d');
       if (!context) return;
       const style = getComputedStyle(filenameInput);
       context.font = style.font || (style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily);
-      slot.style.width = Math.ceil(context.measureText(filenameInput.value).width + 1) + 'px';
+      slot.style.width = Math.ceil(context.measureText(filenameInput.value + suffix.textContent).width + 1) + 'px';
     }
 
     function updateFilenameLimit() {
@@ -1653,12 +1658,15 @@
         updateFilenameWidth();
         return;
       }
-      const name = normalizeMarkdownFilename(entered);
+      if (entered === displayMarkdownFilename(committedFilename)) { filenameInput.value = entered; updateFilenameWidth(); return; }
+      const suffix = committedFilename.match(/\.(md|markdown)$/i)?.[0] || '.md';
+      const stem = displayMarkdownFilename(entered).trim();
+      const name = stem ? stem + suffix : committedFilename;
       filenameInput.value = displayMarkdownFilename(name);
       updateFilenameWidth();
       if (name === committedFilename) return;
       if (globalThis.folderEditor?.active()) {
-        filenameInput.value = committedFilename;
+        filenameInput.value = displayMarkdownFilename(committedFilename);
         void folderEditor.rename(name);
         return;
       }
@@ -1817,7 +1825,7 @@
           if (!dataUrl) return match;
           activeDataUrls.add(dataUrl);
           if (globalThis.folderEditor && source.startsWith('⟦')) {
-            return prefix + 'md-image:' + source.match(/\d+/)[0] + suffix;
+            return prefix + 'md-image:' + source.match(/#(\d+)/)[1] + suffix;
           }
           return prefix + getImageBlobUrl(dataUrl) + suffix;
         });
@@ -3790,6 +3798,7 @@ ${'</scr' + 'ipt>'}
 
     // 加载文件内容到编辑器（文件输入与拖放共用）
     function loadFile(file, handle = null) {
+      if (!/\.(md|markdown)$/i.test(file.name)) return showToast(t('toastDropUnsupported'));
       if (globalThis.folderEditor?.active()) return folderEditor.importFile(file, handle);
       globalThis.folderEditor?.detach();
       const reader = new FileReader();
@@ -3800,15 +3809,11 @@ ${'</scr' + 'ipt>'}
         historyStack = [createHistorySnapshot()];
         historyIndex = 0;
         lastHistoryText = editor.value;
-        let name = file.name;
-        if (!name.toLowerCase().endsWith('.md') && !name.toLowerCase().endsWith('.markdown')) {
-          name += '.md';
-        }
-        // Record the successful import time only for Markdown files.
-        setDocumentImportTime(/\.(md|markdown)$/i.test(file.name));
+        const name = file.name;
+        setDocumentImportTime(true);
         committedFilename = name;
         filenameInput.value = displayMarkdownFilename(name);
-        currentMarkdownFileHandle = /\.(md|markdown)$/i.test(file.name) ? handle : null;
+        currentMarkdownFileHandle = handle;
         currentMarkdownHandleFilename = currentMarkdownFileHandle
           ? normalizeMarkdownFilename(file.name) : null;
         syncDocumentTitle();
@@ -3827,9 +3832,8 @@ ${'</scr' + 'ipt>'}
           id: MARKDOWN_PICKER_ID,
           startIn: getLastMarkdownLocationStartIn(),
           multiple: false,
-          types: [{ description: 'Markdown / Text',
-            accept: { 'text/markdown': ['.md', '.markdown'],
-                      'text/plain': ['.txt'] } }]
+          excludeAcceptAllOption: true,
+          types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }]
         });
         if (!handles || !handles[0]) return;
         const handle = handles[0];
@@ -5460,7 +5464,7 @@ ${'</scr' + 'ipt>'}
       const file = files[0];
       const ext = file.name.split('.').pop().toLowerCase();
 
-      const allowedText = ['md', 'markdown', 'txt'];
+      const allowedText = ['md', 'markdown'];
       if (allowedText.includes(ext)) {
         loadFile(file);
         return;

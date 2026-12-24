@@ -7,16 +7,16 @@ function createFolderEditor() {
   const access = {mode:'readwrite'};
   const files = new Map(), cache = new Map(), positions = new Map();
   let root, current, disconnected = false, dirty = false, generation = 0;
-  let queue = Promise.resolve(), pending = 0, split = false;
+  let queue = Promise.resolve(), pending = 0, sessionStored = false;
   const stamp = file => file.size + ':' + file.lastModified;
   const pathOf = (entry, name) => entry.path.slice(0, entry.path.lastIndexOf('/')+1) + name;
   const position = () => [editor.selectionStart, editor.selectionEnd, editor.scrollTop, preview.scrollTop];
   const active = () => !!current;
-  const usesStore = () => !!current || split || imageDataMap.size > 0;
+  const usesStore = () => !!current || sessionStored || imageDataMap.size > 0;
   const error = message => { throw new Error(message); };
 
-  // Each transaction replaces the active draft and only changed image records.
-  let dbPromise, persisted = new Map(), writes = Promise.resolve();
+  // The draft contains complete Markdown. Old split records migrate on the next backup.
+  let dbPromise, writes = Promise.resolve();
   function database() {
     if (!dbPromise) dbPromise = new Promise((resolve,reject) => {
       const req = indexedDB.open('lengyi-workspace',1);
@@ -27,9 +27,8 @@ function createFolderEditor() {
     return dbPromise;
   }
   function backup() {
-    const images = snapshotHistoryImageData();
     const draft = {root, path:current?.path, version:current?.version, dirty,
-      name:committedFilename, text:editor.value, position:position(), markers:[...images.keys()]};
+      name:committedFilename, markdown:getMarkdown(), position:position()};
     writes = writes.then(async () => {
       const db = await database();
       await new Promise((resolve,reject) => {
@@ -38,13 +37,11 @@ function createFolderEditor() {
         tx.onabort = () => reject(tx.error);
         const store = tx.objectStore('session');
         try {
+          store.clear();
           store.put(draft,'active');
-          for (const key of persisted.keys()) if (!images.has(key)) store.delete(key);
-          for (const [key,value] of images) if (persisted.get(key) !== value) store.put(value,key);
         } catch (e) { tx.abort(); reject(e); }
       });
-      persisted = images;
-      split = true;
+      sessionStored = true;
       localStorage.setItem('folder-session','1');
       localStorage.removeItem(STORAGE_KEY);
       return true;
@@ -63,11 +60,19 @@ function createFolderEditor() {
           payload.onsuccess = () => images.set(marker,payload.result);
         }
       };
-      tx.oncomplete = () => resolve({...request.result,images});
+      tx.oncomplete = () => {
+        const draft = request.result;
+        if (draft?.markdown != null) {
+          resolve(read(new Blob([draft.markdown])).then(data=>({...draft,text:data.text,images:data.images})));
+        } else {
+          if ([...images.values()].some(v=>!v)) return reject(new Error('旧草稿缺少图片数据'));
+          resolve({...draft,images});
+        }
+      };
     });
   }
   function refreshTitle() {
-    filenameInput.value = committedFilename;
+    filenameInput.value = displayMarkdownFilename(committedFilename);
     filenameInput.title = committedFilename;
     updateFilenameWidth();
     syncDocumentTitle();
@@ -122,7 +127,7 @@ function createFolderEditor() {
     for (const [key,value] of data.images) {
       imageDataMap.set(key,value);
       imageMarkerByData.set(value,key);
-      imageMarkerNumber = Math.max(imageMarkerNumber,Number(key.match(/\d+/)[0]));
+      imageMarkerNumber = Math.max(imageMarkerNumber,Number(key.match(/#(\d+)/)[1]));
     }
     editor.value = data.text;
     historyStack = data.historyStack || [createHistorySnapshot()];
@@ -359,8 +364,7 @@ function createFolderEditor() {
     try {
       const draft = await readDraft();
       if (revision !== documentEditRevision || pending || draft.text == null) return;
-      persisted = draft.images;
-      split = true;
+      sessionStored = true;
       root = draft.root;
       disconnected = !!root;
       display(draft.path ? {path:draft.path,version:draft.version} : null,draft,draft.name,draft.position);
@@ -475,7 +479,11 @@ function createFolderEditor() {
   },{root:preview,rootMargin:'150% 0px'});
   function loadImage(img) {
     const payload = imageDataMap.get('⟦Base64图片#'+img.dataset.folded+'已折叠⟧');
-    if (payload) img.src = getImageBlobUrl(payload);
+    if (payload) {
+      img.src = getImageBlobUrl(payload);
+      imageLinkPairs = {body:null,rows:null,pairs:[]};
+      scheduleImageConnections();
+    }
   }
   function materialize() {
     for (const img of preview.querySelectorAll('img[data-folded]:not([src])')) loadImage(img);

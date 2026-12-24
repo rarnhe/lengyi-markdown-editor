@@ -150,7 +150,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   assert.doesNotMatch(html,/class="top-bar"/);
 });
 
-test('editor title shows Markdown suffix but the browser tab retains full filename', () => {
+test('editor title keeps Markdown suffix outside input but the browser tab retains full filename', () => {
   const norm=html.match(/function normalizeMarkdownFilename\([^]*?\n    \}/);
   const disp=html.match(/function displayMarkdownFilename\([^]*?\n    \}/);
   const title=html.match(/function syncDocumentTitle\(\) \{[^]*?\n    \}/);
@@ -163,20 +163,20 @@ test('editor title shows Markdown suffix but the browser tab retains full filena
     '\nthis.normalize=normalizeMarkdownFilename;this.display=displayMarkdownFilename;this.sync=syncDocumentTitle;',ctx);
   assert.equal(ctx.normalize('Report'),'Report.md');
   assert.equal(ctx.normalize('Report.markdown'),'Report.markdown');
-  assert.equal(ctx.display('Report.md'),'Report.md');
-  assert.equal(ctx.display('Report.markdown'),'Report.markdown');
-  assert.equal(ctx.display('meeting.notes.md'),'meeting.notes.md');
+  assert.equal(ctx.display('Report.md'),'Report');
+  assert.equal(ctx.display('Report.markdown'),'Report');
+  assert.equal(ctx.display('meeting.notes.md'),'meeting.notes');
   assert.equal(ctx.display('meeting.notes.txt'),'meeting.notes.txt');
   ctx.sync();
   assert.equal(ctx.document.title,'Report.md-openTime:2026-10-31 13:44:00');
   ctx.committedFilename='Imported.md';
   ctx.filenameInput.value=ctx.display(ctx.committedFilename);
   ctx.sync();
-  assert.equal(ctx.filenameInput.value,'Imported.md');
+  assert.equal(ctx.filenameInput.value,'Imported');
   assert.equal(ctx.document.title,'Imported.md-openTime:2026-10-31 13:44:00');
   const header=html.match(/<div class="editor-heading">([\s\S]*?)<span id="base64-status"/);
   assert.ok(header);
-  assert.match(header[1],/<input type="text" id="filename"[^>]*value="未命名文档.md"/);
+  assert.match(header[1],/<input type="text" id="filename"[^>]*value="未命名文档"/);
   assert.doesNotMatch(header[1],/readonly|aria-readonly|id="word-count"/);
   assert.match(html,/filenameInput\.addEventListener\('input', updateFilenameWidth\)/);
   assert.match(html,/filenameInput\.addEventListener\('keydown'/);
@@ -503,7 +503,7 @@ test('browser tab keeps Markdown import time after autosave, manual save and exp
     assert.ok(fn,name);
     assert.doesNotMatch(fn[0],/syncDocumentTitle\(|setDocumentImportTime\(/);
   }
-  assert.ok(html.includes('setDocumentImportTime(/\\.(md|markdown)$/i.test(file.name))'));
+  assert.ok(html.includes('setDocumentImportTime(true)'));
   for(const k of ['openTime','importTime']) {
     assert.equal((i18n.match(new RegExp('^    '+k+':','gm'))||[]).length,10,k);
   }
@@ -1037,13 +1037,13 @@ test('editable filename and count are centered, with flexible filename width', (
   assert.match(html,/\.filename-slot input\[type="text"\] \{[^}]*padding: 0;[^}]*border: none;/);
   const fn=html.match(/function updateFilenameWidth\(\) \{[\s\S]*?\n    \}/);
   assert.ok(fn);
-  const slot={style:{}},input={value:'A.md',parentElement:slot};
-  const ctx={filenameInput:input,document:{createElement(type){
+  const slot={style:{}},input={value:'A',parentElement:slot};
+  const ctx={filenameInput:input,committedFilename:'A.md',document:{getElementById(){return {};},createElement(type){
       assert.equal(type,'canvas');return {getContext(){return {font:'',measureText(value){return {width:value.length*7.5};}}}};
     }},getComputedStyle(){return {font:'600 12px sans-serif'};}};
   vm.runInNewContext(fn[0]+'\nthis.measureFilename=updateFilenameWidth;',ctx);
   ctx.measureFilename();assert.equal(slot.style.width,'31px');
-  input.value='LongerName.md';ctx.measureFilename();assert.equal(slot.style.width,'99px');
+  input.value='LongerName';ctx.measureFilename();assert.equal(slot.style.width,'99px');
   assert.match(html,/function applyLanguage\(\) \{[\s\S]*?updateFilenameWidth\(\)/);
   assert.match(html,/committedFilename = name;\s*filenameInput\.value = displayMarkdownFilename\(name\)/);
 });
@@ -1241,16 +1241,16 @@ test('Enter/blur rename changes metadata without download and preserves the sour
   ctx.commit();
   assert.equal(ctx.currentMarkdownFileHandle,oldHandle);
   ctx.filenameInput.value='new-name';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'new-name.md');
+  assert.equal(ctx.filenameInput.value,'new-name');
   assert.equal(ctx.committedFilename,'new-name.md');
   assert.equal(ctx.currentMarkdownFileHandle,oldHandle);
   assert.deepEqual(ctx.localStorage.written,[['filename','new-name.md']]);
   ctx.commit();assert.equal(ctx.titles,1);
   ctx.filenameInput.value='another.markdown';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'another.markdown');
-  assert.equal(ctx.committedFilename,'another.markdown');
+  assert.equal(ctx.filenameInput.value,'another');
+  assert.equal(ctx.committedFilename,'another.md');
   ctx.filenameInput.value='';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'another.markdown');
+  assert.equal(ctx.filenameInput.value,'another');
   const reg=html.match(/filenameInput\.addEventListener\('keydown', event => \{[^]*?\n    \}\);/);
   assert.ok(reg);
   const events={};
@@ -1265,11 +1265,11 @@ test('Enter/blur rename changes metadata without download and preserves the sour
   events.blur=()=>ctx.commit();
   ctx.filenameInput.value='third.md';
   events.keydown({key:'Enter',preventDefault(){}});
-  assert.equal(ctx.filenameInput.value,'third.md');
+  assert.equal(ctx.filenameInput.value,'third');
   assert.equal(ctx.committedFilename,'third.md');
   ctx.filenameInput.value='temporary.md';
   events.keydown({key:'Escape',preventDefault(){}});
-  assert.equal(ctx.filenameInput.value,'third.md');
+  assert.equal(ctx.filenameInput.value,'third');
   assert.equal(ctx.committedFilename,'third.md');
   assert.match(html,/function exportFile\(\) \{\s*const blob = new Blob\(\[getMarkdown\(\)\]/);
   assert.match(html,/a\.download = name;/);

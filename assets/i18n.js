@@ -15,7 +15,7 @@ const i18n = {
 <p><b>保存、导入与导出</b></p>
 <ul>
   <li>按 <code>Ctrl+S</code> 下载 Markdown，编辑器每 500ms 自动保存一次；按 <code>Ctrl+F</code> 查找。</li>
-  <li>点「导入」导入本地 .md / .txt，或直接把文件拖进窗口。</li>
+  <li>点「导入」导入本地 .md / .markdown，或直接把文件拖进窗口。</li>
   <li>点「导出」导出 Markdown、HTML、Word、PDF（打印另存为）或图片。</li>
 </ul>
 <p><b>图片与公式</b></p>
@@ -163,7 +163,7 @@ const i18n = {
     toastPasteImageUnsupported: '剪贴板图片格式暂不支持，请在 PowerPoint 中另存或复制为 PNG/JPG 后再粘贴。',
     toastEnterImageUrl: '请输入图片链接',
     toastSelectImageFirst: '请先选择图片',
-    toastDropUnsupported: '仅支持 .md / .markdown / .txt 或图片文件',
+    toastDropUnsupported: '仅支持 .md / .markdown 或图片文件',
     promptLinkUrl: '请输入链接地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 处匹配',
@@ -198,7 +198,7 @@ const i18n = {
 <p><b>儲存、匯入與匯出</b></p>
 <ul>
   <li>按 <code>Ctrl+S</code> 下載 Markdown，編輯器每 500ms 自動儲存；按 <code>Ctrl+F</code> 尋找。</li>
-  <li>點「匯入」匯入本地 .md / .txt，或直接把檔案拖進視窗。</li>
+  <li>點「匯入」匯入本地 .md / .markdown，或直接把檔案拖進視窗。</li>
   <li>點「匯出」匯出 Markdown、HTML、Word、PDF（列印另存為 PDF）或圖片。</li>
 </ul>
 <p><b>圖片與公式</b></p>
@@ -346,7 +346,7 @@ const i18n = {
     toastPasteImageUnsupported: '剪貼簿圖片格式尚未支援，請先將圖片儲存或複製為 PNG/JPG 後再貼上。',
     toastEnterImageUrl: '請輸入圖片連結',
     toastSelectImageFirst: '請先選擇圖片',
-    toastDropUnsupported: '僅支援 .md / .markdown / .txt 或圖片檔案',
+    toastDropUnsupported: '僅支援 .md / .markdown 或圖片檔案',
     promptLinkUrl: '請輸入連結地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 處匹配',
@@ -381,7 +381,7 @@ const i18n = {
 <p><b>Save, import & export</b></p>
 <ul>
   <li>Press <code>Ctrl+S</code> to download Markdown; auto-save runs every 500 ms. Use <code>Ctrl+F</code> to find.</li>
-  <li>Click Import to open a local .md / .txt file, or drag a file into the window.</li>
+  <li>Click Import to open a local .md / .markdown file, or drag a file into the window.</li>
   <li>Click Export to Markdown, HTML, Word, PDF (print to PDF), or image.</li>
 </ul>
 <p><b>Images & math</b></p>
@@ -529,7 +529,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Clipboard image format is unsupported. Copy or export it as PNG/JPG before pasting.',
     toastEnterImageUrl: 'Please enter an image URL',
     toastSelectImageFirst: 'Please select an image first',
-    toastDropUnsupported: 'Only .md / .markdown / .txt or image files are supported',
+    toastDropUnsupported: 'Only .md / .markdown or image files are supported',
     promptLinkUrl: 'Please enter the link address',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 match found',
@@ -564,7 +564,7 @@ const i18n = {
 <p><b>保存、インポート、エクスポート</b></p>
 <ul>
   <li><code>Ctrl+S</code> で Markdown をダウンロード；500ms ごとに自動保存されます。検索は <code>Ctrl+F</code>。</li>
-  <li>⬆ インポートでローカルの .md / .txt を開くか、ファイルをウィンドウにドラッグ。</li>
+  <li>⬆ インポートでローカルの .md / .markdown を開くか、ファイルをウィンドウにドラッグ。</li>
   <li>⬇ エクスポートで Markdown、HTML、Word、PDF（PDF として保存）、画像を出力。</li>
 </ul>
 <p><b>画像と数式</b></p>
@@ -712,7 +712,7 @@ const i18n = {
     toastPasteImageUnsupported: 'クリップボードの画像形式には対応していません。PNG/JPG でコピーまたは保存してから貼り付けてください。',
     toastEnterImageUrl: '画像 URL を入力してください',
     toastSelectImageFirst: '先に画像を選択してください',
-    toastDropUnsupported: '.md / .markdown / .txt または画像ファイルのみ対応しています',
+    toastDropUnsupported: '.md / .markdown または画像ファイルのみ対応しています',
     promptLinkUrl: 'リンク先を入力してください',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 件見つかりました',
@@ -747,7 +747,7 @@ const i18n = {
 <p><b>저장, 가져오기 및 내보내기</b></p>
 <ul>
   <li><code>Ctrl+S</code>로 Markdown 다운로드하고 500ms마다 자동 저장됩니다. 찾기는 <code>Ctrl+F</code>.</li>
-  <li>⬆ 가져오기로 로컬 .md / .txt를 열거나 파일을 창으로 드래그하세요.</li>
+  <li>⬆ 가져오기로 로컬 .md / .markdown를 열거나 파일을 창으로 드래그하세요.</li>
   <li>⬇ 내보내기로 Markdown, HTML, Word, PDF(PDF로 저장), 이미지 출력.</li>
 </ul>
 <p><b>이미지와 수식</b></p>
@@ -895,7 +895,7 @@ const i18n = {
     toastPasteImageUnsupported: '클립보드 이미지 형식이 지원되지 않습니다. PNG/JPG로 복사하거나 저장한 뒤 붙여넣으세요.',
     toastEnterImageUrl: '이미지 링크를 입력하세요',
     toastSelectImageFirst: '먼저 이미지를 선택하세요',
-    toastDropUnsupported: '.md / .markdown / .txt 또는 이미지 파일만 지원합니다',
+    toastDropUnsupported: '.md / .markdown 또는 이미지 파일만 지원합니다',
     promptLinkUrl: '링크 주소를 입력하세요',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1개 일치 항목 찾음',
@@ -930,7 +930,7 @@ const i18n = {
 <p><b>Guardar, importar y exportar</b></p>
 <ul>
   <li>Pulsa <code>Ctrl+S</code> para descargar Markdown; el guardado automático se ejecuta cada 500 ms. Usa <code>Ctrl+F</code> para buscar.</li>
-  <li>Haz clic en ⬆ Importar para abrir un archivo .md / .txt local, o arrastra un archivo a la ventana.</li>
+  <li>Haz clic en ⬆ Importar para abrir un archivo .md / .markdown local, o arrastra un archivo a la ventana.</li>
   <li>Haz clic en ⬇ Exportar a Markdown, HTML, Word, PDF (imprimir como PDF) o imagen.</li>
 </ul>
 <p><b>Imágenes y matemáticas</b></p>
@@ -1078,7 +1078,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagen del portapapeles no compatible. Copia o guarda como PNG/JPG antes de pegar.',
     toastEnterImageUrl: 'Introduce el enlace de la imagen',
     toastSelectImageFirst: 'Selecciona una imagen primero',
-    toastDropUnsupported: 'Solo se admiten archivos .md / .markdown / .txt o imágenes',
+    toastDropUnsupported: 'Solo se admiten archivos .md / .markdown o imágenes',
     promptLinkUrl: 'Introduce la dirección del enlace',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 coincidencia encontrada',
@@ -1113,7 +1113,7 @@ const i18n = {
 <p><b>Enregistrer, importer et exporter</b></p>
 <ul>
   <li>Appuyez sur <code>Ctrl+S</code> pour télécharger Markdown ; la sauvegarde automatique s’exécute toutes les 500 ms. Utilisez <code>Ctrl+F</code> pour rechercher.</li>
-  <li>Cliquez sur ⬆ Importer pour ouvrir un fichier .md / .txt local, ou glissez-déposez un fichier dans la fenêtre.</li>
+  <li>Cliquez sur ⬆ Importer pour ouvrir un fichier .md / .markdown local, ou glissez-déposez un fichier dans la fenêtre.</li>
   <li>Cliquez sur ⬇ Exporter vers Markdown, HTML, Word, PDF (enregistrer en PDF) ou image.</li>
 </ul>
 <p><b>Images et mathématiques</b></p>
@@ -1261,7 +1261,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Format d’image du presse-papiers non pris en charge. Copiez ou exportez en PNG/JPG avant de coller.',
     toastEnterImageUrl: 'Veuillez saisir le lien de l’image',
     toastSelectImageFirst: 'Veuillez d’abord sélectionner une image',
-    toastDropUnsupported: 'Seuls les fichiers .md / .markdown / .txt ou les images sont pris en charge',
+    toastDropUnsupported: 'Seuls les fichiers .md / .markdown ou les images sont pris en charge',
     promptLinkUrl: 'Veuillez saisir l’adresse du lien',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondance trouvée',
@@ -1296,7 +1296,7 @@ const i18n = {
 <p><b>Speichern, importieren und exportieren</b></p>
 <ul>
   <li>Drücke <code>Ctrl+S</code> zum Markdown-Herunterladen; automatisches Speichern läuft alle 500 ms. Suche mit <code>Ctrl+F</code>.</li>
-  <li>Klicke auf ⬆ Importieren, um eine lokale .md / .txt Datei zu öffnen, oder ziehe eine Datei ins Fenster.</li>
+  <li>Klicke auf ⬆ Importieren, um eine lokale .md / .markdown Datei zu öffnen, oder ziehe eine Datei ins Fenster.</li>
   <li>Klicke auf ⬇ Exportieren nach Markdown, HTML, Word, PDF (als PDF speichern) oder Bild.</li>
 </ul>
 <p><b>Bilder und Mathe</b></p>
@@ -1444,7 +1444,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Bildformat aus der Zwischenablage nicht unterstützt. Als PNG/JPG kopieren oder speichern und erneut einfügen.',
     toastEnterImageUrl: 'Bitte Bild-Link eingeben',
     toastSelectImageFirst: 'Bitte zuerst ein Bild auswählen',
-    toastDropUnsupported: 'Nur .md / .markdown / .txt oder Bilddateien werden unterstützt',
+    toastDropUnsupported: 'Nur .md / .markdown oder Bilddateien werden unterstützt',
     promptLinkUrl: 'Bitte Link-Adresse eingeben',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 Treffer gefunden',
@@ -1479,7 +1479,7 @@ const i18n = {
 <p><b>Сохранение, импорт и экспорт</b></p>
 <ul>
   <li>Нажмите <code>Ctrl+S</code> для скачивания Markdown; автосохранение работает каждые 500 мс. Для поиска используйте <code>Ctrl+F</code>.</li>
-  <li>Кликните ⬆ Импорт, чтобы открыть локальный файл .md / .txt, или перетащите файл в окно.</li>
+  <li>Кликните ⬆ Импорт, чтобы открыть локальный файл .md / .markdown, или перетащите файл в окно.</li>
   <li>Кликните ⬇ Экспорт в Markdown, HTML, Word, PDF (сохранить как PDF) или изображение.</li>
 </ul>
 <p><b>Изображения и формулы</b></p>
@@ -1627,7 +1627,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Формат изображения из буфера обмена не поддерживается. Скопируйте или сохраните как PNG/JPG перед вставкой.',
     toastEnterImageUrl: 'Введите ссылку на изображение',
     toastSelectImageFirst: 'Сначала выберите изображение',
-    toastDropUnsupported: 'Поддерживаются только .md / .markdown / .txt или изображения',
+    toastDropUnsupported: 'Поддерживаются только .md / .markdown или изображения',
     promptLinkUrl: 'Введите адрес ссылки',
     promptLinkDefault: 'https://',
     statusFoundMatch: 'Найдено 1 совпадение',
@@ -1662,7 +1662,7 @@ const i18n = {
 <p><b>Salvar, importar e exportar</b></p>
 <ul>
   <li>Pressione <code>Ctrl+S</code> para baixar Markdown; o salvamento automático ocorre a cada 500 ms. Use <code>Ctrl+F</code> para localizar.</li>
-  <li>Clique em ⬆ Importar para abrir um arquivo .md / .txt local, ou arraste um arquivo para a janela.</li>
+  <li>Clique em ⬆ Importar para abrir um arquivo .md / .markdown local, ou arraste um arquivo para a janela.</li>
   <li>Clique em ⬇ Exportar para Markdown, HTML, Word, PDF (salvar como PDF) ou imagem.</li>
 </ul>
 <p><b>Imagens e matemática</b></p>
@@ -1810,7 +1810,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagem da área de transferência não suportado. Copie ou salve como PNG/JPG antes de colar.',
     toastEnterImageUrl: 'Insira o link da imagem',
     toastSelectImageFirst: 'Selecione uma imagem primeiro',
-    toastDropUnsupported: 'Somente arquivos .md / .markdown / .txt ou imagens são suportados',
+    toastDropUnsupported: 'Somente arquivos .md / .markdown ou imagens são suportados',
     promptLinkUrl: 'Insira o endereço do link',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondência encontrada',

@@ -195,6 +195,9 @@ test('loadFile stores imported handle and its disk filename; handle-less imports
   ctx.load({name:'source.md',content:'# source'},handle);
   assert.equal(ctx.currentMarkdownFileHandle,handle);
   assert.equal(ctx.currentMarkdownHandleFilename,'source.md');
+  ctx.load({name:'ignored.txt',content:'ignored'});
+  assert.equal(ctx.currentMarkdownFileHandle,handle);
+  assert.equal(editor.value,'# source');
   ctx.load({name:'legacy.md',content:'# legacy'});
   assert.equal(ctx.currentMarkdownFileHandle,null);
   assert.equal(ctx.currentMarkdownHandleFilename,null);
