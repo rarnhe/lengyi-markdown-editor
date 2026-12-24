@@ -1204,7 +1204,7 @@ test('right-top code label follows fenced language and is empty without one', ()
   assert.equal(noLanguage.parentElement.dataset.language,undefined);
   // Existing fenced-code insertion and other formatting buttons are unchanged.
   assert.match(html,/onclick="insertCode\(\)"[^>]*data-i18n-title="codeBlock"/);
-  assert.match(html,/function updatePreview\(\) \{[\s\S]*?preview\.innerHTML =/);
+  assert.match(html,/function updatePreview\(\) \{[\s\S]*?patchPreview\(html\)/);
 });
 
 test('filename width respects editor collapse button', () => {

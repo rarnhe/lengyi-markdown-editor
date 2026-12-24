@@ -87,7 +87,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await send('Page.enable');
     await send('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:1,mobile:false});
     await send('Page.addScriptToEvaluateOnNewDocument',{source:
-      "localStorage.setItem('md_editor_help_shown','true');localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
+      "localStorage.setItem('md_editor_help_shown','true');if(location.protocol==='file:')localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
     await send('Page.navigate',{url:pathToFileURL(resolve('dist/markdown-editor.html')).href});
     let ready=false;
     for(let i=0;i<120;i++){

@@ -1344,7 +1344,7 @@
       <div class="pane preview-pane">
         <div class="pane-header">
           <div class="preview-title-group">
-            <button id="folder-toggle" aria-label="选择 Markdown 文件夹" title="选择 Markdown 文件夹" aria-expanded="false">
+            <button id="folder-toggle" data-i18n-title="pickFolder" aria-label="选择 Markdown 文件夹" title="选择 Markdown 文件夹" aria-expanded="false">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19V5h7l2 2h8v4M3 19l3-8h16l-3 8Z"/></svg>
             </button>
           </div>
@@ -1594,9 +1594,9 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <div id="files-menu" hidden>
-    <input type="search" id="file-filter" placeholder="搜索相对路径" aria-label="搜索相对路径">
+    <input type="search" id="file-filter" data-i18n-placeholder="searchPath" placeholder="搜索相对路径" aria-label="搜索相对路径">
     <div id="file-list"></div>
-    <button id="choose-folder">更换文件夹…</button>
+    <button id="choose-folder" data-i18n="changeFolder">更换文件夹…</button>
   </div>
   <script src="i18n.js"></script>
   <script src="workspace.js"></script>
@@ -2866,6 +2866,48 @@
     // Image compare links END
 
     // 渲染预览
+    // Parse into an inert fragment first. Preserve unchanged top-level nodes,
+    // including the common prefix and suffix when lines are inserted.
+    function patchPreview(html) {
+      imageLinkPairs = {body:null,rows:null,pairs:[]};
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const fragment = template.content;
+      fragment.querySelectorAll('script,iframe,object,embed,base,meta,link,style,form,template').forEach(el=>el.remove());
+      for (const el of fragment.querySelectorAll('*')) {
+        for (const attr of [...el.attributes]) {
+          if (/^on/i.test(attr.name) || /^(srcdoc|id|name|is)$/i.test(attr.name) ||
+              /^(javascript|vbscript):/i.test(attr.value.replace(/[\s\u0000]+/g,''))) el.removeAttribute(attr.name);
+        }
+      }
+      const body = preview.querySelector('.markdown-body');
+      if (!body) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'markdown-body';
+        wrapper.append(fragment);
+        preview.replaceChildren(wrapper);
+        return;
+      }
+      let start = body.firstChild, end = body.lastChild;
+      while (start && start.isEqualNode(fragment.firstChild)) {
+        fragment.firstChild.remove();
+        start = start.nextSibling;
+      }
+      let before = null;
+      while (start && end && end.isEqualNode(fragment.lastChild)) {
+        fragment.lastChild.remove();
+        before = end;
+        if (start === end) break;
+        end = end.previousSibling;
+      }
+      while (start && start !== before) {
+        const next = start.nextSibling;
+        start.remove();
+        start = next;
+      }
+      body.insertBefore(fragment,before);
+    }
+
     function updatePreview() {
       let text = getPreviewMarkdown();
       updateBase64Status();
@@ -2889,7 +2931,7 @@
       }
 
       if (preview.querySelector('[data-selection-edges]')) clearPreviewColumns();
-      preview.innerHTML = '<div class="markdown-body">' + html + '</div>';
+      patchPreview(html);
       globalThis.folderEditor?.observeImages();
       if (previewBodyObserver) {
         previewBodyObserver.disconnect();
