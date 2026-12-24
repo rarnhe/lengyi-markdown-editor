@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn, spawnSync} from 'node:child_process';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {mkdtempSync, rmSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -133,6 +134,23 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         assert.deepEqual(await border(),gray);
       }
     }
+    // Chrome restricts origin-private storage under file://. Keep the file://
+    // interaction checks above and exercise real OPFS handles on localhost.
+    const page = readFileSync('dist/markdown-editor.html');
+    const server = createServer((req,res)=>{
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      res.end(page);
+    });
+    t.after(()=>{server.close();server.closeAllConnections();});
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    const url = 'http://127.0.0.1:'+server.address().port+'/';
+    await send('Page.navigate',{url});
+    for(let n=0;n<100;n++){
+      if(await evaluate("location.href==="+JSON.stringify(url)+" && !!window.folderEditor && document.readyState==='complete'")) break;
+      await delay(80);
+    }
+    assert.equal(await evaluate('location.href'),url);
     async function workspaceCheck() {
       const root = await navigator.storage.getDirectory();
       const sub = await root.getDirectoryHandle('sub',{create:true});
@@ -195,6 +213,14 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     const result=await send('Runtime.evaluate',{expression:'('+workspaceCheck.toString()+')()',awaitPromise:true,returnByValue:true});
     assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
     assert.deepEqual(result.result.value,['alpha','a.md','alpha!',true,1,true,'alpha!','renamed.md',true,true,'renamed.md','gamma',true,'external']);
+    await send('Page.reload');
+    await delay(400);
+    for (let n=0;n<80;n++) {
+      if (await evaluate("document.getElementById('editor')?.value.endsWith('draft') && !!window.folderEditor")) break;
+      await delay(75);
+    }
+    assert.equal(await evaluate('filenameInput.value'),'renamed.md');
+    assert.equal(await evaluate("getMarkdown().endsWith('?draft') && getMarkdown().includes('A'.repeat(200000))"),true);
     console.log('Recursive workspace, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
     for(const {timer} of pending.values()) clearTimeout(timer);
