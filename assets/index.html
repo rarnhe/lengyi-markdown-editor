@@ -291,16 +291,16 @@
     [data-theme="dark"] #word-count { color: #60a5fa; }
     .editor-pane .pane-header { position: relative; justify-content: center; }
     .editor-heading { display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .preview-title-group #filename {
+    .editor-heading #filename {
       color: #000; font-family: inherit; font-size: 11px;
       font-variant-numeric: tabular-nums; text-transform: none;
       letter-spacing: normal; white-space: nowrap;
       border: none; background: transparent; padding: 0;
       font-weight: 700; text-align: right; text-overflow: ellipsis;
     }
-    [data-theme="dark"] .preview-title-group #filename { color: var(--text); }
+    [data-theme="dark"] .editor-heading #filename { color: var(--text); }
     /* Center the filename within the rendered text boundaries. */
-    .preview-title-group .filename-slot { display: flex; flex: 0 1 auto; min-width: 0; }
+    .editor-heading .filename-slot { display: flex; flex: 0 1 auto; min-width: 0; }
     /* Match the outline's collapsed list: hide the editor's scrollable body. */
     .editor-pane.collapsed .editor-textarea-wrap { display: none; }
     .editor-pane .pane-header > .collapse-btn { position: absolute; right: 12px; }
@@ -1196,6 +1196,15 @@
         color: #000 !important;
       }
     }
+    .preview-title-group { max-width:100%; }
+    #folder-toggle, #files-menu button { font:inherit; color:inherit; border:none; background:transparent; cursor:pointer; }
+    #folder-toggle { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:4px 9px; font-weight:600; }
+    #folder-toggle svg { display:block; }
+    #files-menu { position:fixed; z-index:9999; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 30px #0002; padding:7px; font-size:13px; }
+    #files-menu input, #files-menu button { display:block; width:100%; padding:0 9px; height:32px; text-align:left; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #files-menu input { background:var(--surface); border:1px solid var(--border); color:inherit; }
+    #files-menu button:is(:hover,:focus,[aria-current=true]) { color:var(--accent); background:var(--surface); }
+    #file-list { overflow:auto; max-height: min(45vh,320px); }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
@@ -1321,7 +1330,7 @@
       <div class="pane editor-pane">
         <div class="pane-header">
           <div class="editor-heading">
-            <span class="pane-title" data-i18n="editorPaneTitle">编辑</span>
+            <div class="filename-slot"><input type="text" id="filename" value="未命名文档.md" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"></div>
             <span id="base64-status" role="status" aria-live="polite" hidden data-i18n="base64FoldedStatus">Base64图片已折叠</span>
           </div>
           <button class="collapse-btn" id="editor-collapse-btn" onclick="togglePane('editor')" title="收起编辑区"><svg class="icon icon-sm"><use href="#icon-chevron-left"></use></svg></button>
@@ -1335,7 +1344,9 @@
       <div class="pane preview-pane">
         <div class="pane-header">
           <div class="preview-title-group">
-            <div class="filename-slot"><input type="text" id="filename" value="未命名文档" data-i18n-title="filenameTitle" title="文件名" aria-label="文件名"></div>
+            <button id="folder-toggle" aria-label="选择 Markdown 文件夹" title="选择 Markdown 文件夹" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19V5h7l2 2h8v4M3 19l3-8h16l-3 8Z"/></svg>
+            </button>
           </div>
         </div>
         <div class="preview-content" id="preview" tabindex="-1"></div>
@@ -1416,7 +1427,7 @@
         <p><b>保存、导入与导出</b></p>
         <ul>
           <li>在编辑栏按 <code>Ctrl+S</code> 保存 Markdown：Chrome/Edge 首次选择保存位置，之后直接覆盖同一文件。导入的 Markdown 会直接覆盖原文件；修改预览标题后，Ctrl+S 会在原文件所在目录创建以新标题命名的新文件。未支持本地文件写入的浏览器会回退下载。编辑器仍每 500ms 自动备份到浏览器。按 <code>Ctrl+F</code> 可查找替换。</li>
-          <li>点「导入」使用浏览器文件选择器打开 .md：导入时申请读写权限；标题未修改时 Ctrl+S 直接覆盖原文件，修改标题后在原目录创建新文件。拖入文件或旧式文件输入没有写入授权，首次 Ctrl+S 需自行选择文件。大文件自动备份在 localStorage 超出配额时会转用 IndexedDB；即使浏览器备份空间不足，也不会将已完成的磁盘保存误报为失败。</li>
+          <li>点「导入」使用浏览器文件选择器打开 .md：导入时申请读写权限；单独导入时改名需另选保存位置。通过预览栏选择文件夹后，修改标题会在原目录重命名，切换文档会自动写回。拖入文件或旧式文件输入没有写入授权，首次 Ctrl+S 需自行选择文件。大文件自动备份在 localStorage 超出配额时会转用 IndexedDB；即使浏览器备份空间不足，也不会将已完成的磁盘保存误报为失败。</li>
           <li>导入 Markdown 与导出 Word、HTML、PNG 共用最近使用的文件夹；导入或完成文件导出后会更新目录记忆，下次打开 HTML 仍会优先从该目录开始。真实文件句柄保存在 IndexedDB，localStorage 只保存目录名称等元数据；权限仍由浏览器管理。PDF 使用系统打印对话框，其保存目录由浏览器/操作系统控制。</li>
           <li>点「导出」可导出 HTML、Word、PDF（打印另存为）或图片。Markdown 的保存统一使用 Ctrl+S。预览栏文件标题只显示名称、不显示 .md 后缀。</li>
         </ul>
@@ -1582,7 +1593,13 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <div id="files-menu" hidden>
+    <input type="search" id="file-filter" placeholder="搜索相对路径" aria-label="搜索相对路径">
+    <div id="file-list"></div>
+    <button id="choose-folder">更换文件夹…</button>
+  </div>
   <script src="i18n.js"></script>
+  <script src="workspace.js"></script>
   <script>
     const editor = document.getElementById('editor');
     const preview = document.getElementById('preview');
@@ -1594,7 +1611,7 @@
       return /\.(md|markdown)$/i.test(text) ? text : text + '.md';
     }
     function displayMarkdownFilename(name) {
-      return String(name || '').replace(/\.(md|markdown)$/i, '');
+      return String(name || '');
     }
     let committedFilename = normalizeMarkdownFilename(filenameInput.value);
     // Only user-selected FileSystemFileHandle objects grant disk writes.
@@ -1625,20 +1642,10 @@
     }
 
     function updateFilenameLimit() {
-      const markdown = preview.querySelector('.markdown-body');
-      if (!markdown) return;
-      const bounds = markdown.getBoundingClientRect();
-      const style = getComputedStyle(markdown);
-      const textLeft = bounds.left + (parseFloat(style.paddingLeft) || 0);
-      const textRight = bounds.right - (parseFloat(style.paddingRight) || 0);
-      const headerBounds = filenameInput.closest('.pane-header').getBoundingClientRect();
-      const center = (headerBounds.left + headerBounds.right) / 2;
-      const available = Math.max(0, Math.floor(2 * Math.min(center - textLeft, textRight - center)));
-      filenameInput.parentElement.parentElement.style.maxWidth = available + 'px';
+      const width = filenameInput.closest('.pane-header').getBoundingClientRect().width;
+      filenameInput.parentElement.parentElement.style.maxWidth = Math.max(0, width - 72) + 'px';
     }
 
-    // A title change is tracked separately from the file currently on disk.
-    // Ctrl+S uses this difference to create a new file beside the imported one.
     function commitFilenameChange() {
       const entered = filenameInput.value.trim();
       if (!entered) {
@@ -1650,6 +1657,11 @@
       filenameInput.value = displayMarkdownFilename(name);
       updateFilenameWidth();
       if (name === committedFilename) return;
+      if (globalThis.folderEditor?.active()) {
+        filenameInput.value = committedFilename;
+        void folderEditor.rename(name);
+        return;
+      }
       committedFilename = name;
       syncDocumentTitle();
       try { localStorage.setItem(FILENAME_KEY, name); } catch (_) {}
@@ -1804,6 +1816,9 @@
           const dataUrl = /^data:image\//i.test(source) ? source : imageDataMap.get(source);
           if (!dataUrl) return match;
           activeDataUrls.add(dataUrl);
+          if (globalThis.folderEditor && source.startsWith('⟦')) {
+            return prefix + 'md-image:' + source.match(/\d+/)[0] + suffix;
+          }
           return prefix + getImageBlobUrl(dataUrl) + suffix;
         });
         // Markers outside an image destination retain their literal Markdown
@@ -2618,7 +2633,9 @@
       }
       applyLanguage();
       applyToolbarOverflow();
-      if (saved === null) restoreLargeBrowserBackupIfNeeded();
+      if (!localStorage.getItem('folder-session')) {
+        if (saved === null) restoreLargeBrowserBackupIfNeeded();
+      }
     }
 
     // Image compare links BEGIN
@@ -2873,6 +2890,7 @@
 
       if (preview.querySelector('[data-selection-edges]')) clearPreviewColumns();
       preview.innerHTML = '<div class="markdown-body">' + html + '</div>';
+      globalThis.folderEditor?.observeImages();
       if (previewBodyObserver) {
         previewBodyObserver.disconnect();
         previewBodyObserver.observe(preview);
@@ -3130,6 +3148,7 @@
     }
 
     function persistBrowserBackup() {
+      if (globalThis.folderEditor?.usesStore()) return folderEditor.backup();
       const snapshot = { markdown:getMarkdown(), filename:committedFilename };
       const revision = ++browserBackupRevision;
       if (snapshot.markdown.length <= MAX_LOCAL_BACKUP_CHARS) {
@@ -3187,6 +3206,7 @@
     // Autosave is a browser recovery cache, not an implicit disk write.
     let saveTimer;
     function autoSave() {
+      globalThis.folderEditor?.changed();
       ++documentEditRevision;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => { void persistBrowserBackup(); }, 500);
@@ -3240,6 +3260,8 @@
     // If the preview title changed, create a new file in the imported file's
     // directory, using the original file handle as the picker's startIn hint.
     async function saveMarkdown() {
+      if (globalThis.folderEditor?.active()) return folderEditor.save();
+      if (globalThis.folderEditor?.canCreate()) return folderEditor.create();
       if (!canSaveMarkdownToDisk()) {
         exportFile();
         return;
@@ -3270,6 +3292,7 @@
         }
 
         await writeMarkdownFile(handle);
+        globalThis.folderEditor?.saved();
         currentMarkdownFileHandle = handle;
         currentMarkdownHandleFilename = handle.name || requestedFilename;
         void rememberLastMarkdownLocation(handle);
@@ -3559,6 +3582,7 @@ ${'</scr' + 'ipt>'}
     );
 
     function openExportImageModal() {
+      globalThis.folderEditor?.materialize();
       const el = document.getElementById('export-image-modal');
       el.style.display = 'flex';
       void el.offsetWidth;
@@ -3724,6 +3748,8 @@ ${'</scr' + 'ipt>'}
 
     // 加载文件内容到编辑器（文件输入与拖放共用）
     function loadFile(file, handle = null) {
+      if (globalThis.folderEditor?.active()) return folderEditor.importFile(file, handle);
+      globalThis.folderEditor?.detach();
       const reader = new FileReader();
       reader.onload = (e) => {
         setMarkdown(e.target.result);
@@ -5511,7 +5537,10 @@ ${'</scr' + 'ipt>'}
     void restoreLastMarkdownLocation();
 
     // 启动
+    window.folderEditor = createFolderEditor();
+    window.addEventListener('beforeprint',folderEditor.materialize);
     init();
+    void folderEditor.restore();
   </script>
 
   <!-- 导出图片隐藏舞台 -->

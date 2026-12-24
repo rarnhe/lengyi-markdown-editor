@@ -7,7 +7,7 @@
 **无需安装、无需账号、无需订阅；文档默认保存在本地。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![纯前端](https://img.shields.io/badge/Architecture-Pure%20Frontend-success)](./markdown-editor.html)
+[![纯前端](https://img.shields.io/badge/Architecture-Pure%20Frontend-success)](./assets/index.html)
 
 </div>
 
@@ -26,13 +26,13 @@
 
 ## 使用
 
-直接在浏览器中打开项目根目录的 `markdown-editor.html`。也可以在项目目录启动本地服务器：
+直接在浏览器中打开项目中的 `assets/index.html`。也可以在项目目录启动本地服务器：
 
 ```bash
 python -m http.server 8080
 ```
 
-然后访问 http://localhost:8080/markdown-editor.html。
+然后访问 http://localhost:8080/assets/index.html。
 
 ## 构建单文件 HTML
 
@@ -69,3 +69,11 @@ GitHub Actions 会运行同一套测试、构建单文件 HTML，并生成 `test
  fork自https://github.com/woyin2024/lengyi-markdown-editor ，感谢开发者！
 
 
+
+## 工作文件夹
+
+双击生成的 `dist/markdown-editor.html`，在 Chrome 或 Edge 中点击预览标题栏的文件夹，授权读写。列表递归显示 .md 和 .markdown 的相对路径，支持搜索和方向键。左侧标题包含扩展名，Enter 或失焦会在原目录重命名，Esc 取消。同名冲突不会覆盖。若浏览器不提供原地移动，则写入新文件，分块校验后再删除原文件。中途失败可能保留两份文件。单独导入文件未获得父目录权限，改名仍会弹出另存窗口。
+
+**切换会把修改写回原路径**，写入失败会留在当前文档。关闭页面前请按 Ctrl+S 确保写盘。浏览器通过 IndexedDB 保存最近草稿、独立图片及目录句柄。恢复时若显示 ↻，请点击恢复授权。撤销记录仅在当前页面的近期文档缓存内保留。文件大小和修改时间用于检测外部变化，无法识别两者均未变化的外部修改。
+
+目录索引只枚举文件名。空闲时最多预读相邻两份不超过 2 MiB 的文档，大文件按需读取并优先在 Worker 中折叠图片，预览按可见范围载入。仅打开可信目录。离线交付只需要一个 HTML 文件，无需 cscript。

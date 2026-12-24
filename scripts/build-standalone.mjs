@@ -5,7 +5,7 @@ const root=process.argv[2];
 if(!root) throw new Error('Usage: node scripts/build-standalone.mjs <node_modules>');
 const read=p=>readFileSync(join(root,p),'utf8');
 const safe=s=>s.replace(/<\/script/gi,'<\\/script');
-let html=readFileSync('markdown-editor.html','utf8').replace(/\r\n?/g,'\n');
+let html=readFileSync('assets/index.html','utf8').replace(/\r\n?/g,'\n');
 function replace(a,b){
   if(!html.includes(a)) throw new Error('Missing anchor '+a);
   html=html.replace(a,()=>b);
@@ -42,7 +42,7 @@ for(const [id,url,path] of [
   ['offline-i18n','i18n.js',null]
 ]){
   const tag='<script src="'+url+'">';
-  const content=path?read(path):readFileSync('i18n.js','utf8');
+  const content=path?read(path):readFileSync('assets/i18n.js','utf8');
   replace(tag+'</script>','<script id="'+id+'">'+safe(content)+'</script>');
   if(id==='offline-katex'||id==='offline-katex-auto'){
     const closingPlaceholder=tag+String.fromCharCode(36)+"{'</scr' + 'ipt>'}";
@@ -50,6 +50,7 @@ for(const [id,url,path] of [
   }
 }
 
+replace('<script src="workspace.js"></script>', '<script id="offline-workspace">' + safe(readFileSync('assets/workspace.js','utf8')) + '</script>');
 const licenses=['marked','katex','mermaid','dom-to-image-more'].map(name=>{
   for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){
     try{return name+'\n'+read(name+'/'+file);}catch{}

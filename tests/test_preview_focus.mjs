@@ -133,6 +133,69 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         assert.deepEqual(await border(),gray);
       }
     }
+    async function workspaceCheck() {
+      const root = await navigator.storage.getDirectory();
+      const sub = await root.getDirectoryHandle('sub',{create:true});
+      const put = async (dir,name,text)=>{
+        const h = await dir.getFileHandle(name,{create:true});
+        const w = await h.createWritable();
+        await w.write(text);
+        await w.close();
+      };
+      const read = async (dir,name)=>(await (await dir.getFileHandle(name)).getFile()).text();
+      const image = '![picture](data:image/png;base64,'+'A'.repeat(200000)+')';
+      await put(root,'a.md','alpha');
+      await put(sub,'a.md','beta\n'+image);
+      await put(sub,'c.markdown','gamma');
+      await put(sub,'ignored.txt','skip');
+      window.showDirectoryPicker = async()=>root;
+      const click = id=>document.getElementById(id).click();
+      const wait = async()=>{
+        for(let n=0;n<200 && editor.readOnly;n++) await new Promise(r=>setTimeout(r,20));
+        if(editor.readOnly) throw Error('file operation timed out');
+      };
+      const select = async path=>{
+        click('folder-toggle');
+        const button = [...document.querySelectorAll('#file-list button')].find(b=>b.title===path);
+        if(!button) throw Error('missing '+path);
+        button.click();
+        await wait();
+      };
+      const edit = text=>{
+        editor.value += text;
+        editor.dispatchEvent(new InputEvent('input',{inputType:'insertText'}));
+      };
+      click('folder-toggle');
+      await wait();
+      const results = [editor.value,filenameInput.value];
+      edit('!');
+      await select('sub/a.md');
+      results.push(await read(root,'a.md'),editor.value.includes('已折叠'),historyStack.length);
+      edit('?');
+      await select('a.md');
+      results.push((await read(sub,'a.md'))==='beta\n'+image+'?',editor.value);
+      await select('sub/a.md');
+      filenameInput.value='renamed';
+      commitFilenameChange();
+      await wait();
+      results.push(filenameInput.value,await read(sub,'renamed.md')==='beta\n'+image+'?');
+      try { await sub.getFileHandle('a.md'); results.push(false); }
+      catch(e) {results.push(e.name==='NotFoundError');}
+      filenameInput.value='c.markdown';
+      commitFilenameChange();
+      await wait();
+      results.push(filenameInput.value,await read(sub,'c.markdown'));
+      edit('draft');
+      await folderEditor.backup();
+      await put(sub,'renamed.md','external');
+      await select('a.md');
+      results.push(editor.value.endsWith('draft'),await read(sub,'renamed.md'));
+      return results;
+    }
+    const result=await send('Runtime.evaluate',{expression:'('+workspaceCheck.toString()+')()',awaitPromise:true,returnByValue:true});
+    assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
+    assert.deepEqual(result.result.value,['alpha','a.md','alpha!',true,1,true,'alpha!','renamed.md',true,true,'renamed.md','gamma',true,'external']);
+    console.log('Recursive workspace, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
     for(const {timer} of pending.values()) clearTimeout(timer);
     child.kill('SIGKILL');

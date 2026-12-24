@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync, existsSync} from 'node:fs';
 
-const html=readFileSync('markdown-editor.html','utf8');
+const html=readFileSync('assets/index.html','utf8');
 const extract=name=>{
   const f=html.match(new RegExp('(?:async )?function '+name+'\\([^]*?\\n    \\}'));
   assert.ok(f,'missing function: '+name);
