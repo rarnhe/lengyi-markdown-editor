@@ -176,6 +176,14 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await evaluate("editor.setSelectionRange(0,1);true");
     await key('Delete','Delete',46);
     assert.equal(await evaluate("!document.querySelector('#name-dialog').open && editor.value.startsWith('[')"),true);
+    await evaluate("editor.value='abcabc';document.getElementById('find-input').value='abc';document.getElementById('replace-input').value='';replaceAll();true");
+    assert.equal(await evaluate("document.querySelector('#name-dialog').open && editor.value==='abcabc'"),true);
+    await key('Escape','Escape',27);
+    await evaluate("editor.value='x';editor.focus();editor.setSelectionRange(1,1);true");
+    await key('Backspace','Backspace',8);
+    assert.equal(await evaluate("document.querySelector('#name-dialog').open && editor.value==='x'"),true);
+    await key('Escape','Escape',27);
+    console.log('Full deletion, cancel, partial delete, last character and replace-all guards PASS');
     // Chrome restricts origin-private storage under file://. Keep the file://
     // interaction checks above and exercise real OPFS handles on localhost.
     const page = readFileSync('dist/markdown-editor.html');
@@ -262,6 +270,8 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       click('name-cancel');
       results.push(committedFilename,await read(sub,'c.md'));
       edit('pending');
+      const originalText = getMarkdown();
+      if (originalText!=='beta\n'+image+'?pending') throw Error('Unexpected editor content before clear');
       editor.select();
       const clear=new InputEvent('beforeinput',{inputType:'deleteContentBackward',bubbles:true,cancelable:true});
       editor.dispatchEvent(clear);
@@ -271,7 +281,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await submitName('blank');
       if(committedFilename!=='blank.md'||editor.value||await read(sub,'blank.md')!==''||historyStack.length!==1)
         throw Error('New document failed: '+byId('name-message').textContent);
-      if(await read(sub,'renamed.md')!=='beta\\n'+image+'?pending') throw Error('Original lost');
+      if(await read(sub,'renamed.md')!==originalText) throw Error('Original lost');
       await select('sub/renamed.md');
       edit('draft');
       await folderEditor.backup();

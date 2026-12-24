@@ -4579,6 +4579,10 @@ ${'</scr' + 'ipt>'}
         findNext();
         return;
       }
+      if (!replacement && start === 0 && end === el.value.length) {
+        closeFindModal();
+        return folderEditor.newDocument();
+      }
       el.setRangeText(replacement, start, end, 'end');
       findIndex = start + replacement.length;
       updatePreview();
@@ -4603,6 +4607,10 @@ ${'</scr' + 'ipt>'}
         count++;
         text = text.slice(0, pos) + replacement + text.slice(pos + query.length);
         pos = text.indexOf(query, pos + replacement.length);
+      }
+      if (count > 0 && !text) {
+        closeFindModal();
+        return folderEditor.newDocument();
       }
       if (count > 0) {
         el.value = text;
