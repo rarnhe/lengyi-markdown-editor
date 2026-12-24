@@ -11,9 +11,9 @@ const extract=name=>{
 };
 const run=(source,name,ctx={})=>vm.runInNewContext(source+'\nthis.exposed='+name+';',ctx);
 
-test('read-only folded state appears after filename, not a toggle',()=>{
+test('read-only folded state appears after Edit, not a toggle',()=>{
   const head=html.match(/<div class="editor-heading">([^]*?<span id="base64-status"[^>]*>)/);
-  assert.match(head[1],/id="filename"[^]*?<span id="base64-status"[^>]*role="status"/);
+  assert.match(head[1],/data-i18n="editorPaneTitle"[^]*?<span id="base64-status"[^>]*role="status"/);
   assert.doesNotMatch(head[1],/onclick|base64-toggle|<button/);
   assert.equal((i18n.match(/^    base64FoldedStatus:/gm)||[]).length,10);
   assert.match(html,/#image-link-overlay \{[^]*?pointer-events: none;/);
@@ -131,7 +131,7 @@ test('connections update on scroll, image load, rendering and pane resizing',()=
   assert.match(src,/preview\.addEventListener\('load'/);
   assert.match(src,/new ResizeObserver\(scheduleImageConnections\)/);
   assert.match(html,/renderOutline\(\);\s*updatePreviewProgress\(\);\s*observeImageBody\(\);\s*scheduleImageConnections\(\);/);
-  assert.match(html,/function applySplit\(\) \{[^]*?updateFilenameLimit\(\);\s*scheduleImageConnections\(\);/);
+  assert.match(html,/function applySplit\(\) \{[^]*?scheduleImageConnections\(\);/);
 });
 
 

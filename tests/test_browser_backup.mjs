@@ -160,7 +160,7 @@ test('large backups restore full Markdown, filename and undo history',async()=>{
   await tick();
   assert.equal(page.state.loaded,data);
   assert.equal(page.ctx.committedFilename,'report.markdown');
-  assert.equal(page.ctx.filenameInput.value,'report');
+  assert.equal(page.state.updatedTitle,1);
   assert.equal(page.ctx.historyStack.length,1);
   assert.equal(page.ctx.historyIndex,0);
   assert.equal(page.ctx.historyStack[0].type,'snapshot');

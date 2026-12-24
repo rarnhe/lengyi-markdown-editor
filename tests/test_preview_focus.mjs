@@ -153,24 +153,29 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       const values=[await wait(near),far.hasAttribute('src'),getMarkdown()===markdown];
       far.scrollIntoView();
       values.push(await wait(far));
-      committedFilename='really.long.report.MARKDOWN';
-      filenameInput.value='edited.md';
-      commitFilenameChange();
       const pane=document.querySelector('.editor-pane');
       const button=pane.querySelector('.collapse-btn');
-      const title=pane.querySelector('.pane-title');
+      const title=pane.querySelector('.pane-header > .pane-title');
       button.click();
       values.push(getComputedStyle(pane.querySelector('.editor-heading')).display,
         getComputedStyle(title).writingMode,title.textContent,button.querySelector('use').getAttribute('href'));
       button.click();
-      values.push(filenameInput.value,document.getElementById('filename-suffix').textContent,
-        committedFilename,getComputedStyle(title).display,filenameInput.offsetWidth>0);
+      values.push(pane.querySelector('.editor-heading .pane-title').textContent,
+        getComputedStyle(title).display,pane.querySelector('.editor-heading').offsetWidth>0);
       return values;
     }
     const visual=await send('Runtime.evaluate',{expression:'('+visualCheck.toString()+')()',awaitPromise:true,returnByValue:true});
     assert.ok(!visual.exceptionDetails,JSON.stringify(visual.exceptionDetails));
-    assert.deepEqual(visual.result.value,[36,false,true,52,'none','vertical-rl','编辑','#icon-chevron-right','edited','.MARKDOWN','edited.MARKDOWN','none',true]);
-    console.log('Local PNG decoding, deferred second image, locked extension and collapsed heading PASS');
+    assert.deepEqual(visual.result.value,[36,false,true,52,'none','vertical-rl','编辑','#icon-chevron-right','编辑','none',true]);
+    console.log('Local PNG decoding, deferred second image, expanded and collapsed headings PASS');
+    await evaluate('editor.focus();editor.select();true');
+    await key('Backspace','Backspace',8);
+    assert.equal(await evaluate("document.querySelector('#name-dialog').open && editor.value.length>0"),true);
+    await key('Escape','Escape',27);
+    assert.equal(await evaluate("!document.querySelector('#name-dialog').open && editor.selectionEnd===editor.value.length"),true);
+    await evaluate("editor.setSelectionRange(0,1);true");
+    await key('Delete','Delete',46);
+    assert.equal(await evaluate("!document.querySelector('#name-dialog').open && editor.value.startsWith('[')"),true);
     // Chrome restricts origin-private storage under file://. Keep the file://
     // interaction checks above and exercise real OPFS handles on localhost.
     const page = readFileSync('dist/markdown-editor.html');
@@ -222,7 +227,25 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       };
       click('folder-toggle');
       await wait();
-      const results = [editor.value,filenameInput.value];
+      const byId = id=>document.getElementById(id);
+      const submitName = async name=>{
+        byId('name-stem').value=name;
+        click('name-submit');
+        await wait();
+      };
+      const rename = async (path,name)=>{
+        click('folder-toggle');
+        const button=[...document.querySelectorAll('#file-list button')].find(b=>b.title===path);
+        button.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}));
+        if(byId('rename-file').hidden) throw Error('Missing rename menu');
+        click('rename-file');
+        if(byId('name-stem').value!==path.split('/').pop().split('.')[0]) throw Error('Bad stem');
+        await submitName(name);
+      };
+      const results = [editor.value,committedFilename];
+      await rename('sub/c.md','other.markdown');
+      if(editor.value!=='alpha'||await read(sub,'other.md')!=='gamma') throw Error('Inactive rename switched documents');
+      await rename('sub/other.md','c');
       edit('!');
       await select('sub/a.md');
       results.push(await read(root,'a.md'),editor.value.includes('已折叠'),historyStack.length);
@@ -230,16 +253,26 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await select('a.md');
       results.push((await read(sub,'a.md'))==='beta\n'+image+'?',editor.value);
       await select('sub/a.md');
-      filenameInput.value='renamed';
-      commitFilenameChange();
-      await wait();
-      results.push(filenameInput.value,await read(sub,'renamed.md')==='beta\n'+image+'?');
+      await rename('sub/a.md','renamed');
+      results.push(committedFilename,await read(sub,'renamed.md')==='beta\n'+image+'?');
       try { await sub.getFileHandle('a.md'); results.push(false); }
       catch(e) {results.push(e.name==='NotFoundError');}
-      filenameInput.value='c.markdown';
-      commitFilenameChange();
-      await wait();
-      results.push(filenameInput.value,await read(sub,'c.md'));
+      await rename('sub/renamed.md','c.markdown');
+      if(!byId('name-dialog').open) throw Error('Expected conflict');
+      click('name-cancel');
+      results.push(committedFilename,await read(sub,'c.md'));
+      edit('pending');
+      editor.select();
+      const clear=new InputEvent('beforeinput',{inputType:'deleteContentBackward',bubbles:true,cancelable:true});
+      editor.dispatchEvent(clear);
+      if(!clear.defaultPrevented || !editor.value.endsWith('pending')) throw Error('Clear not blocked');
+      await submitName('c');
+      if(!byId('name-dialog').open || await read(sub,'c.md')!=='gamma') throw Error('Overwrite');
+      await submitName('blank');
+      if(committedFilename!=='blank.md'||editor.value||await read(sub,'blank.md')!==''||historyStack.length!==1)
+        throw Error('New document failed: '+byId('name-message').textContent);
+      if(await read(sub,'renamed.md')!=='beta\\n'+image+'?pending') throw Error('Original lost');
+      await select('sub/renamed.md');
       edit('draft');
       await folderEditor.backup();
       const records=await new Promise((resolve,reject)=>{
@@ -259,16 +292,16 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     const result=await send('Runtime.evaluate',{expression:'('+workspaceCheck.toString()+')()',awaitPromise:true,returnByValue:true});
     assert.ok(!result.exceptionDetails,JSON.stringify(result.exceptionDetails));
-    assert.deepEqual(result.result.value,['alpha','a','alpha!',true,1,true,'alpha!','renamed',true,true,'renamed','gamma',true,'external']);
+    assert.deepEqual(result.result.value,['alpha','a.md','alpha!',true,1,true,'alpha!','renamed.md',true,true,'renamed.md','gamma',true,'external']);
     await send('Page.reload');
     await delay(400);
     for (let n=0;n<80;n++) {
       if (await evaluate("document.getElementById('editor')?.value.endsWith('draft') && !!window.folderEditor")) break;
       await delay(75);
     }
-    assert.equal(await evaluate('filenameInput.value'),'renamed');
-    assert.equal(await evaluate("getMarkdown().endsWith('?draft') && getMarkdown().includes('A'.repeat(200000))"),true);
-    console.log('Recursive workspace, OPFS writes, Base64 round trip, rename and conflict protection PASS');
+    assert.equal(await evaluate('committedFilename'),'renamed.md');
+    assert.equal(await evaluate("getMarkdown().endsWith('?pendingdraft') && getMarkdown().includes('A'.repeat(200000))"),true);
+    console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
     for(const {timer} of pending.values()) clearTimeout(timer);
     child.kill('SIGKILL');

@@ -72,9 +72,6 @@ function createFolderEditor() {
     });
   }
   function refreshTitle() {
-    filenameInput.value = displayMarkdownFilename(committedFilename);
-    filenameInput.title = committedFilename;
-    updateFilenameWidth();
     syncDocumentTitle();
     if (!root) toggle.innerHTML = folderIcon;
     else toggle.textContent = (disconnected ? '↻ ' : '') + (current?.path || root.name) + ' ▾';
@@ -82,12 +79,12 @@ function createFolderEditor() {
   }
   function run(action) {
     pending++;
-    editor.readOnly = filenameInput.readOnly = true;
+    editor.readOnly = true;
     queue = queue.then(action).catch(e => {
       if (e.name !== 'AbortError') showToast(e.message || String(e));
       refreshTitle();
     }).finally(() => {
-      if (!--pending) editor.readOnly = filenameInput.readOnly = false;
+      if (!--pending) editor.readOnly = false;
     });
     return queue;
   }
@@ -195,15 +192,17 @@ function createFolderEditor() {
     cache.delete(current.path);
     await backup();
   }
-  async function rename(name) {
+  async function rename(path,name) {
+    const editing = current?.path === path;
+    const entry = editing ? current : files.get(path);
     if (/[\\/:*?"<>|\x00-\x1f]/.test(name) || /^\.+(md|markdown)$/i.test(name)) error('文件名无效');
-    if (!current.handle) error('请先恢复目录授权');
-    const {parent,handle,path} = current;
+    if (!entry?.handle) error('请先恢复目录授权');
+    const {parent,handle} = entry;
     if (name === handle.name) return;
-    try { await parent.getFileHandle(name); error('目标文件已存在，未覆盖'); }
-    catch (e) { if (e.name !== 'NotFoundError') throw e; }
-    await flush();
-    await assertUnchanged(current);
+    if (editing) await flush();
+    else entry.version = stamp(await handle.getFile());
+    await requireUnused(parent,name);
+    await assertUnchanged(entry);
     const revision = documentEditRevision;
     let next;
     if (typeof handle.move === 'function') {
@@ -222,15 +221,20 @@ function createFolderEditor() {
         const [a,b] = await Promise.all([bytes(source),bytes(copy)]);
         if (a.some((v,j)=>v!==b[j])) error('文件校验失败，已保留原文件');
       }
-      await assertUnchanged(current);
+      await assertUnchanged(entry);
       if (revision !== documentEditRevision) error('内容已变化，已保留原文件');
       await parent.removeEntry(handle.name);
     }
+    const renamed = {path:pathOf(entry,name),parent,handle:next,version:stamp(await next.getFile())};
     files.delete(path);
-    cache.delete(path);
+    files.set(renamed.path,renamed);
+    if (positions.has(path)) positions.set(renamed.path,positions.get(path));
     positions.delete(path);
-    current = {path:pathOf(current,name),parent,handle:next,version:stamp(await next.getFile())};
-    files.set(current.path,current);
+    const cached = cache.get(path);
+    if (cached?.version === entry.version) cache.set(renamed.path,{...cached,version:renamed.version});
+    cache.delete(path);
+    if (!editing) return;
+    current = renamed;
     currentMarkdownFileHandle = next;
     committedFilename = currentMarkdownHandleFilename = name;
     refreshTitle();
@@ -238,7 +242,7 @@ function createFolderEditor() {
   }
   async function createDocument() {
     const name = committedFilename;
-    if (files.has(name)) error('目录中已有同名文件，请先修改草稿文件名');
+    if (files.has(name)) error('目录中已有同名文件，请先在列表中重命名已有文件');
     try { await root.getFileHandle(name); error('目标已存在'); }
     catch (e) { if (e.name !== 'NotFoundError') throw e; }
     const handle = await root.getFileHandle(name,{create:true});
@@ -389,7 +393,140 @@ function createFolderEditor() {
     const selection = window.showDirectoryPicker(access);
     return run(async()=>connect(await selection));
   }
+  const renameAction = byId('rename-file'), dialog = byId('name-dialog');
+  const stem = byId('name-stem'), extension = byId('name-extension');
+  const message = byId('name-message'), submit = byId('name-submit');
+  let targetPath = null, previousSelection, submitting = false;
+  function askName(path = null) {
+    if (pending || dialog.open) return;
+    const entry = path && files.get(path);
+    if (path && !entry) return;
+    hide();
+    targetPath = path;
+    previousSelection = position();
+    const fileName = entry ? entry.handle.name : '';
+    stem.value = displayMarkdownFilename(fileName);
+    extension.textContent = fileName.match(/\.(md|markdown)$/i)?.[0] || '.md';
+    byId('name-label').textContent = t(entry ? 'renameFile' : 'newDocument');
+    submit.textContent = t(entry ? 'renameFile' : 'createFile');
+    const base = entry || current;
+    message.textContent = base ? pathOf(base,'') : '';
+    if (!entry && !current && !currentMarkdownFileHandle && needsSave()) {
+      message.textContent = '创建前将先保存当前文档。取消保存可返回原文。';
+    }
+    dialog.showModal();
+    stem.select();
+  }
+  function dismiss() {
+    if (submitting) return;
+    dialog.close();
+    editor.focus({preventScroll:true});
+    editor.setSelectionRange(previousSelection[0],previousSelection[1]);
+  }
+  byId('name-cancel').onclick = dismiss;
+  dialog.oncancel = e => { e.preventDefault(); dismiss(); };
+  function needsSave() {
+    return dirty || (!currentMarkdownFileHandle && editor.value !== i18n[currentLang].welcomeDoc);
+  }
+  async function requireUnused(parent,name) {
+    try { await parent.getFileHandle(name); }
+    catch (e) { if (e.name === 'NotFoundError') return; throw e; }
+    error('目标文件已存在，请换一个名称');
+  }
+  async function startBlank(name) {
+    if (disconnected) error('请先恢复文件夹授权');
+    const parent = current?.parent || root;
+    const path = current ? pathOf(current,name) : name;
+    if (parent) await requireUnused(parent,name);
+    if (current) await flush();
+    else if (needsSave()) {
+      if (root && !currentMarkdownFileHandle) {
+        if (name.toLowerCase() === committedFilename.toLowerCase()) error('新文档不能与原文同名');
+        await createDocument();
+      } else {
+        if (!canSaveMarkdownToDisk()) error('请先导出原文并选择可写文件夹');
+        const before = documentEditRevision;
+        await saveMarkdown();
+        if (before === documentEditRevision || dirty) error('原文未保存，已取消新建');
+      }
+    }
+    let entry = null;
+    if (parent) {
+      await requireUnused(parent,name);
+      const handle = await parent.getFileHandle(name,{create:true});
+      const file = await handle.getFile();
+      if (file.size) error('目标文件已存在，未覆盖');
+      entry = {parent,handle,path,version:stamp(file)};
+      files.set(path,entry);
+    }
+    remember();
+    display(entry,{text:'',images:new Map()},name);
+    await backup();
+  }
+  byId('name-form').onsubmit = e => {
+    e.preventDefault();
+    if (submitting) return;
+    const base = displayMarkdownFilename(stem.value.trim()).trim();
+    if (!base || /^\.+$/.test(base) || /[\\/:*?"<>|\x00-\x1f]/.test(base)) {
+      message.textContent = '请输入有效的文件名';
+      stem.focus();
+      return;
+    }
+    const name = base + extension.textContent;
+    submitting = submit.disabled = stem.disabled = true;
+    void run(async()=>{
+      try {
+        if (targetPath) await rename(targetPath,name);
+        else await startBlank(name);
+        dialog.close();
+        editor.focus({preventScroll:true});
+      } catch (err) {
+        message.textContent = err.message;
+      } finally {
+        submitting = submit.disabled = stem.disabled = false;
+        if (dialog.open) stem.select();
+      }
+    });
+  };
+  function contextMenu(e,path) {
+    e.preventDefault();
+    if (pending) return;
+    renameAction.hidden = false;
+    renameAction.style.left = Math.max(4,Math.min(e.clientX,innerWidth-renameAction.offsetWidth-6))+'px';
+    renameAction.style.top = Math.max(4,Math.min(e.clientY,innerHeight-renameAction.offsetHeight-6))+'px';
+    renameAction.onclick = ()=>askName(path);
+    renameAction.focus({preventScroll:true});
+  }
+  renameAction.onkeydown = e=>{
+    if (e.key === 'Escape') { renameAction.hidden=true; filter.focus(); }
+  };
+
+  // Preserve selection and text before a native deletion, including cut and
+  // word/line deletes whose actual range is only known after the input event.
+  let deletion;
+  editor.addEventListener('beforeinput',e=>{
+    deletion = null;
+    if (columnMode || e.isComposing || !e.inputType?.startsWith('delete') ||
+        e.inputType==='deleteByDrag' || !editor.value || editor.readOnly) return;
+    const [a,b] = position();
+    if (e.cancelable && a===0 && b===editor.value.length) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      askName();
+    } else deletion = {text:editor.value,a,b};
+  },true);
+  editor.addEventListener('input',e=>{
+    const prior = deletion;
+    deletion = null;
+    if (!prior || editor.value || !e.inputType?.startsWith('delete')) return;
+    e.stopImmediatePropagation();
+    editor.value = prior.text;
+    editor.setSelectionRange(prior.a,prior.b);
+    askName();
+  },true);
+
   function hide() {
+    renameAction.hidden = true;
     menu.hidden = true;
     toggle.setAttribute('aria-expanded','false');
   }
@@ -406,6 +543,7 @@ function createFolderEditor() {
       button.title = path;
       button.setAttribute('aria-current',String(current?.path===path));
       if (selected === i) button.style.background = 'var(--surface)';
+      button.oncontextmenu = e=>contextMenu(e,path);
       button.onclick = () => { hide(); void run(()=>open(path)); };
       rows.append(button);
     }
@@ -451,7 +589,7 @@ function createFolderEditor() {
   };
   byId('choose-folder').onclick = () => { hide(); pick(); };
   filter.oninput = search;
-  list.onscroll = draw;
+  list.onscroll = ()=>{renameAction.hidden=true;draw();};
   menu.onkeydown = e => {
     if (e.isComposing) return;
     if (e.key === 'Escape') { hide(); toggle.focus(); }
@@ -465,6 +603,8 @@ function createFolderEditor() {
     }
   };
   document.addEventListener('pointerdown',e=>{
+    if (renameAction.contains(e.target)) return;
+    renameAction.hidden = true;
     if (!menu.contains(e.target) && !toggle.contains(e.target)) hide();
   });
   window.addEventListener('resize',hide);
@@ -504,7 +644,7 @@ function createFolderEditor() {
     canCreate:()=>root && !current && !currentMarkdownFileHandle && !disconnected,
     create:()=>run(createDocument),
     save:()=>run(async()=>{await flush(true); showToast(t('toastSaved'));}),
-    rename:name=>run(()=>rename(name)),
+    newDocument:()=>askName(),
     importFile:(file,handle)=>run(async()=>{await flush();detach();loadFile(file,handle);})
   };
 }
