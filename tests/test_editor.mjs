@@ -883,7 +883,7 @@ test('theme action swaps 夜间 and 日间 on click, language change and stored 
 test('filename is editable only via the workspace menu', () => {
   assert.doesNotMatch(html,/filenameInput|id="filename"/);
   assert.match(html,/id="file-actions" hidden[^]*?id="rename-file"[^]*?id="delete-file"/);
-  assert.match(html,/id="name-stem"[^>]*><span id="name-extension"/);
+  assert.match(html,/id="name-stem"[^>]*><\/span><span id="name-extension"/);
 
   assert.match(html,/committedFilename = normalizeMarkdownFilename\(localStorage\.getItem\(FILENAME_KEY\)/);
 

@@ -416,6 +416,7 @@ function createFolderEditor() {
     if (!dialog.open) return;
     dialog.style.width = '';
     stem.style.fontSize = '';
+    stem.style.width = stem.style.transform = '';
     if (!targetPath) return;
     const ctx = document.createElement('canvas').getContext('2d');
     const style = getComputedStyle(stem);
@@ -427,6 +428,13 @@ function createFolderEditor() {
     dialog.style.width = Math.min(innerWidth-24,Math.max(260,chrome+textWidth))+'px';
     if (textWidth > stem.clientWidth) {
       stem.style.fontSize = Math.max(10,Math.floor(size*(stem.clientWidth-4)/textWidth))+'px';
+    }
+    // At the viewport limit keep the caret and the complete basename visible.
+    const available = stem.clientWidth;
+    if (available && stem.scrollWidth > available) {
+      const full = stem.scrollWidth + 6;
+      stem.style.width = full+'px';
+      stem.style.transform = 'scaleX('+(available/full)+')';
     }
     stem.scrollLeft = 0;
   }

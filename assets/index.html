@@ -1208,7 +1208,8 @@
     #name-dialog label { display:block; font-size:16px; font-weight:600; }
     #name-dialog .name-row { display:flex; align-items:center; gap:4px; margin:14px 0 6px; padding:9px; border:1px solid var(--border); border-radius:6px; background:var(--surface); }
     #name-dialog .name-row:focus-within { border-color:var(--accent); }
-    #name-stem { background:none; color:inherit; font:inherit; flex:1; min-width:0; outline:none; border:0; }
+    .stem-box { flex:1; min-width:0; overflow:clip; }
+    #name-stem { display:block; width:100%; transform-origin:left center; background:none; color:inherit; font:inherit; outline:none; border:0; }
     #name-extension, #name-message { color:var(--text-secondary); font-size:13px; overflow-wrap:anywhere; }
     #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
     #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
@@ -1622,7 +1623,7 @@
   <dialog id="name-dialog" aria-labelledby="name-label">
     <form id="name-form">
       <label id="name-label" for="name-stem"></label>
-      <div class="name-row"><input id="name-stem" autocomplete="off" required><span id="name-extension"></span></div>
+      <div class="name-row"><span class="stem-box"><input id="name-stem" autocomplete="off" required></span><span id="name-extension"></span></div>
       <div id="name-message" role="status"></div>
       <footer><button type="button" id="name-cancel" data-i18n="cancel">取消</button>
       <button type="submit" id="name-submit"></button></footer>

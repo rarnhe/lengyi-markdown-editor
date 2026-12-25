@@ -276,6 +276,11 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         const field=byId('name-stem'), width=byId('name-dialog').offsetWidth;
         if(field.scrollWidth>field.clientWidth+1 || width>innerWidth || field.value!==path.split('/').pop().split('.')[0])
           throw Error('Clipped name: '+[field.scrollWidth,field.clientWidth,width]);
+        field.value='W'.repeat(230);
+        field.dispatchEvent(new InputEvent('input',{bubbles:true}));
+        const right=field.getBoundingClientRect().right;
+        if(field.scrollWidth>field.clientWidth+1 || right>byId('name-extension').getBoundingClientRect().left ||
+           byId('name-dialog').scrollWidth>byId('name-dialog').clientWidth+1) throw Error('Oversized name overflow');
         click('name-cancel');
         return width;
       };
