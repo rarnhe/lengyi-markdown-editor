@@ -27,3 +27,38 @@ test('permission errors are never treated as missing folders',async()=>{
   const denied={getDirectoryHandle(){throw Error('denied');}};
   await assert.rejects(resolveDefaultDirectory(denied,'project',()=>assert.fail()),/denied/);
 });
+
+test('folder registry retains distinct same-name handles and migrates the default',async()=>{
+  const source=readFileSync('assets/workspace.js','utf8');
+  const fragment=source.slice(source.indexOf('  const known ='),source.indexOf('  function backup()'));
+  const rows=new Map();
+  const database=async()=>({transaction(){
+    const tx={objectStore:()=>({
+      getAll(){
+        const req={result:[...rows.values()]};
+        queueMicrotask(()=>req.onsuccess());
+        return req;
+      },
+      put(record){
+        const id=record.id||rows.size+1;
+        const req={result:id};
+        rows.set(id,{...record,id});
+        queueMicrotask(()=>{req.onsuccess?.();tx.oncomplete();});
+        return req;
+      }
+    })};
+    return tx;
+  }});
+  const load=()=>vm.runInNewContext("let defaultDir; const defaultPath='Documents/notes';"+fragment+
+    '\n({loadFolders,rememberFolder,known,preferred:()=>defaultDir})',{database});
+  const handle=id=>({id,name:'notes',async isSameEntry(other){return other.id===id;}});
+  const first=load();
+  await first.rememberFolder(handle(1),true);
+  await first.rememberFolder(handle(2));
+  await first.rememberFolder(handle(1));
+  assert.equal(first.known.length,2);
+  const reopened=load();
+  await reopened.loadFolders();
+  assert.equal(reopened.known.length,2);
+  assert.equal(reopened.preferred().id,1);
+});

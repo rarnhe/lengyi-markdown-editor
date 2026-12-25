@@ -52,6 +52,49 @@ function createFolderEditor() {
     });
     return dbPromise;
   }
+  // Store granted directory handles independently of the replaceable draft.
+  // Permissions remain browser-managed and are checked again on use.
+  const known = [];
+  async function loadFolders() {
+    const db = await database();
+    const rows = await new Promise((resolve,reject)=>{
+      const request = db.transaction('folders').objectStore('folders').getAll();
+      request.onsuccess = ()=>resolve(request.result);
+      request.onerror = ()=>reject(request.error);
+    });
+    known.push(...rows);
+    if (defaultPath) defaultDir = rows.find(row=>row.preferred)?.handle || null;
+  }
+  async function rememberFolder(handle,preferred=false) {
+    if (!handle) return;
+    try {
+      let row;
+      for (const item of known) {
+        if (item.handle===handle || await item.handle.isSameEntry(handle).catch(()=>false)) {
+          row=item;
+          break;
+        }
+      }
+      if (row && (!preferred || row.preferred)) return;
+      const db = await database();
+      const previous = preferred && known.find(item=>item.preferred);
+      const record = {handle,preferred};
+      if (row) record.id = row.id;
+      await new Promise((resolve,reject)=>{
+        const tx = db.transaction('folders','readwrite');
+        const store = tx.objectStore('folders');
+        tx.oncomplete = resolve;
+        tx.onabort = ()=>reject(tx.error);
+        if (previous) store.put({...previous,preferred:false});
+        const request = store.put(record);
+        request.onsuccess = ()=>{record.id=request.result;};
+      });
+      if (previous) previous.preferred=false;
+      if (row) Object.assign(row,record);
+      else known.push(record);
+    } catch (e) { console.warn(e); showToast(t('toastBrowserBackupFailed')); }
+  }
+
   function backup() {
     const draft = {root, defaultDir, path:current?.path, version:current?.version, dirty,
       name:committedFilename, markdown:getMarkdown(), position:position()};
