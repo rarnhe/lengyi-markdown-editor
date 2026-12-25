@@ -28,39 +28,25 @@ test('permission errors are never treated as missing folders',async()=>{
   await assert.rejects(resolveDefaultDirectory(denied,'project',()=>assert.fail()),/denied/);
 });
 
-test('folder registry retains distinct same-name handles and migrates the default',async()=>{
+test('upgrade removes both legacy folder stores and draft paths without losing Markdown',async()=>{
   const source=readFileSync('assets/workspace.js','utf8');
-  const fragment=source.slice(source.indexOf('  const known ='),source.indexOf('  function backup()'));
-  const rows=new Map();
-  const database=async()=>({transaction(){
-    const tx={objectStore:()=>({
-      getAll(){
-        const req={result:[...rows.values()]};
-        queueMicrotask(()=>req.onsuccess());
-        return req;
-      },
-      put(record){
-        const id=record.id||rows.size+1;
-        const req={result:id};
-        rows.set(id,{...record,id});
-        queueMicrotask(()=>{req.onsuccess?.();tx.oncomplete();});
-        return req;
-      }
-    })};
-    return tx;
-  }});
-  const load=()=>vm.runInNewContext("let defaultDir; const defaultPath='Documents/notes';"+fragment+
-    '\n({loadFolders,rememberFolder,known,preferred:()=>defaultDir})',{database});
-  const handle=id=>({id,name:'notes',async isSameEntry(other){return other.id===id;}});
-  const first=load();
-  await first.rememberFolder(handle(1),true);
-  await first.rememberFolder(handle(2));
-  await first.rememberFolder(handle(1));
-  assert.equal(first.known.length,2);
-  const reopened=load();
-  await reopened.loadFolders();
-  assert.equal(reopened.known.length,2);
-  assert.equal(reopened.preferred().id,1);
+  const fragment=source.slice(source.indexOf('  let dbPromise'),source.indexOf('  function backup()'));
+  const stores=new Set(['folders','session']);
+  let record={root:{},defaultDir:{},path:'sub/a.md',version:'1',dirty:true,name:'a.md',markdown:'draft'};
+  const active={result:record};
+  const store={get:()=>active,put:value=>{record=value;}};
+  const req={result:{objectStoreNames:{contains:key=>stores.has(key)},deleteObjectStore:key=>stores.delete(key)},
+    transaction:{objectStore:()=>store}};
+  const ready=vm.runInNewContext(fragment+'\ndatabase()',{workspaceSuffix:'',indexedDB:{open:(_,version)=>{
+    assert.equal(version,3);
+    return req;
+  }}});
+  req.onupgradeneeded();
+  active.onsuccess();
+  req.onsuccess();
+  await ready;
+  assert.deepEqual([...stores],['session']);
+  assert.deepEqual({...record},{dirty:true,name:'a.md',markdown:'draft'});
 });
 
 test('a native confirm alone never grants write access or triggers a background request',async()=>{
@@ -68,16 +54,15 @@ test('a native confirm alone never grants write access or triggers a background 
   const fragment=source.slice(source.indexOf('  let nextAccess'),source.indexOf('  function pick('));
   const calls=[];
   let accept=false;
-  const dir={name:'notes',requestPermission(options){calls.push(options.mode);return Promise.resolve('granted');}};
-  const ctx={window:{confirm:()=>accept},navigator:{userActivation:{isActive:false}},
-    defaultDir:dir,defaultPath:'Documents/notes',t:k=>k,access:{mode:'readwrite'},root:null,
-    toggle:{focus:()=>calls.push('focus')},run:fn=>fn(),connect:async()=>calls.push('connect')};
+  const ctx={window:{confirm:()=>accept,showDirectoryPicker:()=>{}},navigator:{userActivation:{isActive:false}},
+    defaultPath:'Documents/notes',t:k=>k,pick:asDefault=>calls.push(asDefault),
+    toggle:{focus:()=>calls.push('focus')}};
   const api=vm.runInNewContext(fragment+'\n({promptAccess,beginAccess})',ctx);
-  api.promptAccess(dir);
+  api.promptAccess();
   assert.deepEqual(calls,[]);
   accept=true;
-  api.promptAccess(dir);
+  api.promptAccess();
   assert.deepEqual(calls,['focus']);
   await api.beginAccess();
-  assert.deepEqual(calls,['focus','readwrite','connect']);
+  assert.deepEqual(calls,['focus',true]);
 });

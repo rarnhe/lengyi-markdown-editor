@@ -212,6 +212,15 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     assert.equal(await evaluate("document.querySelector('#name-dialog').open && editor.value==='x'"),true);
     await key('Escape','Escape',27);
     console.log('Full deletion, cancel, partial delete, last character and replace-all guards PASS');
+    const previousId=await evaluate('window.pickerOpts.id');
+    await send('Page.reload');
+    for(let i=0;i<120 && nativeDialogs.length<2;i++) await delay(50);
+    assert.equal(nativeDialogs.length,2);
+    assert.ok(nativeDialogs[1].message.includes('Documents/markdown-editor'));
+    await delay(250);
+    if(!await evaluate('!!window.pickerOpts')) await click(await center('#folder-toggle'));
+    assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
+    assert.notEqual(await evaluate('window.pickerOpts.id'),previousId);
     // Chrome restricts origin-private storage under file://. Keep the file://
     // interaction checks above and exercise real OPFS handles on localhost.
     const page = readFileSync('dist/markdown-editor.html');
@@ -426,6 +435,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         };
       });
       if(records.length!==1 || records[0].markdown!==getMarkdown()) throw Error('Draft is not complete Markdown');
+      if(['root','defaultDir','path','version'].some(key=>key in records[0])) throw Error('Persistent folder metadata');
       await put(sub,'renamed.md','external');
       await select('a.md');
       results.push(editor.value.endsWith('draft'),await read(sub,'renamed.md'));
@@ -447,13 +457,14 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       open.onerror=()=>reject(open.error);
       open.onsuccess=()=>{
         const db=open.result;
-        const req=db.transaction('folders').objectStore('folders').count();
-        req.onsuccess=()=>{db.close();resolve(req.result);};
+        resolve(db.objectStoreNames.contains('folders'));
+        db.close();
       };
     })`,awaitPromise:true,returnByValue:true});
-    assert.equal(registry.result.value,2);
-    assert.equal(nativeDialogs.length,1,'No extra confirmation before switching folders');
-    console.log('Folder reuse, denied switch, deduplication and persisted handles after reload PASS');
+    assert.equal(registry.result.value,false);
+    assert.equal(await evaluate('folderEditor.active() || !!currentMarkdownFileHandle'),false);
+    assert.equal(nativeDialogs.length,2,'No extra confirmation before switching folders');
+    console.log('Fresh Documents prompt, denied switch and detached draft after reload PASS');
     console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
