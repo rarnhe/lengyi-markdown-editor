@@ -134,6 +134,8 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         assert.deepEqual(await border(),gray);
       }
     }
+    assert.equal(await evaluate('defaultFolderName'),'markdown-editor');
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'Documents/markdown-editor');
     async function visualCheck() {
       const icon=new Image();
       icon.src=document.querySelector('link[rel=icon]').href;
@@ -208,6 +210,12 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     async function workspaceCheck() {
       const root = await navigator.storage.getDirectory();
       const sub = await root.getDirectoryHandle('sub',{create:true});
+      const documents = await root.getDirectoryHandle('Documents',{create:true});
+      const name='读书.2026';
+      if(await resolveDefaultDirectory(documents,name,()=>false)!==null) throw Error('Cancelled creation');
+      const created=await resolveDefaultDirectory(documents,name,path=>path==='Documents/'+name);
+      const existing=await resolveDefaultDirectory(documents,name,()=>{throw Error('Duplicate creation');});
+      if(!await existing.isSameEntry(created)) throw Error('Default folder lookup');
       const put = async (dir,name,text)=>{
         const h = await dir.getFileHandle(name,{create:true});
         const w = await h.createWritable();
@@ -247,10 +255,32 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       const toggle = byId('folder-toggle');
       const arrow = ()=>getComputedStyle(toggle,'::after');
       const originalArrow = arrow().content;
+      const menu = byId('files-menu'), filter = byId('file-filter');
+      function query(value) {
+        filter.value=value;
+        filter.dispatchEvent(new Event('input'));
+        const row=byId('file-list').querySelector('button');
+        return [menu.offsetWidth,menu.offsetHeight,row.offsetTop,row.offsetHeight,
+          getComputedStyle(row).paddingLeft,getComputedStyle(row).lineHeight];
+      }
+      click('folder-toggle');
+      const all=query(''), short=query('c.md'), empty=query('not-present');
+      if(all[0]<=short[0] || JSON.stringify(short)!==JSON.stringify(empty))
+        throw Error('Layout mismatch '+JSON.stringify([all,short,empty]));
+      query(longName);
+      const result=byId('file-list').querySelector('button');
+      if(result.scrollWidth>result.clientWidth+1) throw Error('Long relative path clipped');
+      click('folder-toggle');
+      window.showDirectoryPicker=async()=>created;
+      click('folder-toggle'); click('choose-folder'); await wait();
+      if(menu.hidden || JSON.stringify(query(''))!==JSON.stringify(empty)) throw Error('Empty folder layout');
+      window.showDirectoryPicker=async()=>root;
+      click('choose-folder'); await wait();
       let busy = false;
       window.showDirectoryPicker = async()=>({
         async *values(){
-          busy = toggle.getAttribute('aria-busy')==='true' && arrow().animationName==='folder-spin';
+          busy = toggle.getAttribute('aria-busy')==='true' && arrow().animationName==='folder-spin' &&
+            arrow().width===arrow().height && arrow().transformOrigin==='9px 9px' && arrow().maskImage!=='none';
           await new Promise(r=>setTimeout(r,30));
           throw Error('simulated inaccessible directory');
         }
@@ -381,7 +411,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     assert.equal(await evaluate('committedFilename'),'renamed.md');
     assert.equal(await evaluate("getMarkdown().endsWith('?pendingdraft') && getMarkdown().includes('A'.repeat(200000))"),true);
-    console.log('Favicon decode, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
+    console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
     for(const {timer} of pending.values()) clearTimeout(timer);

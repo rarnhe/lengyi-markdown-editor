@@ -17,6 +17,7 @@ function check(name, args) {
 try {
   check('i18n.js syntax', ['--check', 'assets/i18n.js']);
   check('Workspace syntax', ['--check', 'assets/workspace.js']);
+  check('HTML default directory and creation permissions', ['--test', 'tests/test_default_folder.mjs']);
   if (!blocks.length) {
     checks.push({ name: 'Inline JavaScript syntax', command: 'node --check <inline-script>', ok: false, output: 'No inline script found' });
   } else {

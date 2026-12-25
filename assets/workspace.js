@@ -1,9 +1,32 @@
+// The browser supplies only the filename, never a trusted absolute Documents path.
+function localFolderName(url) {
+  if (url.protocol !== 'file:') return '';
+  try {
+    const file = decodeURIComponent(url.pathname.split('/').pop());
+    const name = file.replace(/\.html?$/i,'');
+    return name !== file && !/^[. ]*$|[\\/\0]/.test(name) ? name : '';
+  } catch { return ''; }
+}
+
+async function resolveDefaultDirectory(parent,name,ask) {
+  if (parent.name === name) return parent;
+  try { return await parent.getDirectoryHandle(name); }
+  catch (e) {
+    if (e.name !== 'NotFoundError') throw e;
+    if (!ask(parent.name+'/'+name)) return null;
+    return parent.getDirectoryHandle(name,{create:true});
+  }
+}
+
 // A document is identified by its root handle and its relative path, never by basename.
 function createFolderEditor() {
   const byId = id => document.getElementById(id);
   const toggle = byId('folder-toggle'), menu = byId('files-menu');
   const filter = byId('file-filter'), list = byId('file-list');
   const folderIcon = toggle.innerHTML;
+  const useDefault = byId('use-default');
+  const defaultPath = defaultFolderName ? 'Documents/'+defaultFolderName : '';
+  let defaultDir = null;
   const access = {mode:'readwrite'};
   const files = new Map(), cache = new Map(), positions = new Map();
   let root, current, disconnected = false, dirty = false, generation = 0;
@@ -19,7 +42,7 @@ function createFolderEditor() {
   let dbPromise, writes = Promise.resolve();
   function database() {
     if (!dbPromise) dbPromise = new Promise((resolve,reject) => {
-      const req = indexedDB.open('lengyi-workspace',1);
+      const req = indexedDB.open('lengyi-workspace'+workspaceSuffix,1);
       req.onupgradeneeded = () => req.result.createObjectStore('session');
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -27,7 +50,7 @@ function createFolderEditor() {
     return dbPromise;
   }
   function backup() {
-    const draft = {root, path:current?.path, version:current?.version, dirty,
+    const draft = {root, defaultDir, path:current?.path, version:current?.version, dirty,
       name:committedFilename, markdown:getMarkdown(), position:position()};
     writes = writes.then(async () => {
       const db = await database();
@@ -42,7 +65,7 @@ function createFolderEditor() {
         } catch (e) { tx.abort(); reject(e); }
       });
       sessionStored = true;
-      localStorage.setItem('folder-session','1');
+      localStorage.setItem(sessionKey,'1');
       localStorage.removeItem(STORAGE_KEY);
       return true;
     }).catch(e => { console.warn(e); showToast(t('toastBrowserBackupFailed')); return false; });
@@ -73,14 +96,15 @@ function createFolderEditor() {
   }
   function refreshTitle() {
     syncDocumentTitle();
-    toggle.classList.toggle('has-folder',!!root);
-    if (!root) toggle.innerHTML = folderIcon;
+    toggle.classList.toggle('has-folder',!!root || !!defaultPath);
+    if (!root && !defaultPath) toggle.innerHTML = folderIcon;
     else {
       const label = document.createElement('span');
-      label.textContent = (disconnected ? '↻ ' : '') + (current?.path || root.name);
+      label.textContent = (disconnected ? '↻ ' : '') + (current?.path || root?.name || defaultPath);
       toggle.replaceChildren(label);
     }
-    toggle.title = disconnected ? '恢复文件夹授权' : current?.path || root?.name || '选择 Markdown 文件夹';
+    toggle.title = disconnected ? '恢复文件夹授权' : current?.path || root?.name || defaultPath || t('pickFolder');
+    toggle.setAttribute('aria-label',toggle.title);
   }
   function run(action) {
     pending++;
@@ -336,6 +360,7 @@ function createFolderEditor() {
   function install(dir,found) {
     ++generation;
     root = dir;
+    widths.clear();
     files.clear();
     cache.clear();
     positions.clear();
@@ -343,14 +368,18 @@ function createFolderEditor() {
     disconnected = false;
     refreshTitle();
   }
-  async function connect(dir) {
+  async function connect(dir,asDefault=false) {
     const found = await scan(dir);
     await flush();
     if (current && !dirty) {
       current = null;
       currentMarkdownFileHandle = currentMarkdownHandleFilename = null;
     }
+    if (asDefault) defaultDir = dir;
     install(dir,found);
+    if (!dirty && !found.size && !currentMarkdownFileHandle) {
+      display(null,{text:'',images:new Map()},t('filenameDefault'));
+    }
     if (!dirty && found.size) await open(sorted()[0]);
     else {
       await backup();
@@ -359,6 +388,7 @@ function createFolderEditor() {
   }
   async function reconnect(dir) {
     install(dir,await scan(dir));
+    if (!current && !dirty && !editor.value && files.size) return open(sorted()[0]);
     if (current) {
       const entry = files.get(current.path);
       if (!entry) { disconnected = true; refreshTitle(); error('原文件已移动，草稿已保留'); }
@@ -375,7 +405,8 @@ function createFolderEditor() {
     refreshTitle();
   }
   async function restore() {
-    if (!localStorage.getItem('folder-session')) {
+    refreshTitle();
+    if (!localStorage.getItem(sessionKey)) {
       dirty = localStorage.getItem(STORAGE_KEY) !== null;
       return;
     }
@@ -384,7 +415,21 @@ function createFolderEditor() {
       const draft = await readDraft();
       if (revision !== documentEditRevision || pending || draft.text == null) return;
       sessionStored = true;
+      defaultDir = defaultPath ? draft.defaultDir || null : null;
       root = draft.root;
+      if (defaultPath && !defaultDir && root?.name === defaultFolderName) defaultDir = root;
+      // A pending edit belongs to its original file. Never move it to a different root.
+      if (defaultDir && !draft.dirty && (draft.path || !draft.text) &&
+          (!root || !await root.isSameEntry(defaultDir))) {
+        if (revision !== documentEditRevision || pending) return;
+        root = defaultDir;
+        disconnected = true;
+        refreshTitle();
+        if (await root.queryPermission(access) === 'granted' && !pending && revision === documentEditRevision) {
+          await run(()=>connect(defaultDir,true));
+        }
+        return;
+      }
       disconnected = !!root;
       display(draft.path ? {path:draft.path,version:draft.version} : null,draft,draft.name,draft.position);
       if (root && await root.queryPermission(access) === 'granted' && !pending) {
@@ -403,6 +448,19 @@ function createFolderEditor() {
     positions.clear();
     refreshTitle();
   }
+  function chooseDefault() {
+    hide();
+    if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
+    // Invoke the picker directly in the click event to retain user activation.
+    const selection = window.showDirectoryPicker({...access,startIn:'documents',id:'markdown-documents'});
+    return run(async()=>{
+      const parent = await selection;
+      const dir = await resolveDefaultDirectory(parent,defaultFolderName,
+        path=>window.confirm(t('createFolder')+' '+path+'？'));
+      if (dir) await connect(dir,true);
+    });
+  }
+  useDefault.onclick = chooseDefault;
   function pick() {
     if (!window.showDirectoryPicker) return showToast('当前浏览器不支持选择文件夹，请使用 Chrome 或 Edge');
     const selection = window.showDirectoryPicker(access);
@@ -627,7 +685,7 @@ function createFolderEditor() {
     menu.hidden = true;
     toggle.setAttribute('aria-expanded','false');
   }
-  let matches = [], selected = 0;
+  let menuPaths = [], matches = [], selected = 0;
   function draw() {
     const top = Math.max(0,Math.floor(list.scrollTop/32)-3);
     const rows = document.createElement('div');
@@ -644,26 +702,54 @@ function createFolderEditor() {
       button.onclick = () => { hide(); void run(()=>open(path)); };
       rows.append(button);
     }
-    if (!matches.length) rows.textContent = '未找到 Markdown 文件';
-    if (!matches.length) rows.style.height = '32px';
+    if (!matches.length) {
+      const empty = document.createElement('button');
+      empty.disabled = true;
+      empty.textContent = t('noMarkdown');
+      rows.style.height = '32px';
+      rows.append(empty);
+    }
     list.replaceChildren(rows);
   }
-  function search() {
-    matches = sorted().filter(path=>path.toLowerCase().includes(filter.value.toLowerCase()));
-    selected = 0;
-    list.scrollTop = 0;
-    draw();
-  }
-  function showMenu() {
+  const measure = document.createElement('canvas').getContext('2d');
+  const widths = new Map();
+  let measuredFont;
+  function fitMenu() {
     const box = toggle.getBoundingClientRect();
-    const ctx = document.createElement('canvas').getContext('2d');
-    ctx.font = '13px sans-serif';
-    let width = 230;
-    for (const key of files.keys()) width = Math.max(width,ctx.measureText(key).width+80);
-    width = Math.min(width,innerWidth-24);
+    const style = getComputedStyle(list.querySelector('button'));
+    const font = style.font || style.fontSize+' '+style.fontFamily;
+    if (measuredFont !== font) {
+      measuredFont = font;
+      measure.font = font;
+      widths.clear();
+    }
+    function widthOf(text) {
+      if (!widths.has(text)) widths.set(text,measure.measureText(text).width);
+      return widths.get(text);
+    }
+    const chrome = menu.offsetWidth - list.clientWidth +
+      parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 4;
+    let longest = Math.max(widthOf(t('noMarkdown')),widthOf(t('changeFolder')));
+    if (!useDefault.hidden) longest = Math.max(longest,widthOf(useDefault.textContent));
+    for (const path of matches) longest = Math.max(longest,widthOf((path===current?.path?'✓ ':'')+path));
+    const width = Math.min(innerWidth-24,Math.max(210,Math.ceil(longest+chrome)));
     menu.style.width = width+'px';
     menu.style.left = Math.max(8,Math.min(innerWidth-width-10,box.x+(box.width-width)/2))+'px';
     menu.style.top = box.bottom+5+'px';
+  }
+  function search() {
+    const query = filter.value.toLowerCase();
+    matches = menuPaths.filter(path=>path.toLowerCase().includes(query));
+    selected = 0;
+    actions.hidden = true;
+    list.scrollTop = 0;
+    draw();
+    fitMenu();
+  }
+  function showMenu() {
+    menuPaths = sorted();
+    useDefault.hidden = !defaultPath || (!!defaultDir && root === defaultDir);
+    useDefault.textContent = t('selectDocuments')+' · '+defaultFolderName;
     menu.hidden = false;
     toggle.setAttribute('aria-expanded','true');
     filter.value = '';
@@ -672,7 +758,7 @@ function createFolderEditor() {
   }
   toggle.onclick = () => {
     if (!menu.hidden) return hide();
-    if (!root) return pick();
+    if (!root) return defaultPath ? showMenu() : pick();
     if (disconnected && !files.size) {
       const dir = root;
       const permission = dir.requestPermission(access);

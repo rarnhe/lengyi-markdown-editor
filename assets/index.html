@@ -1188,7 +1188,11 @@
     #folder-toggle svg { display:block; }
     #folder-toggle span { overflow:hidden; text-overflow:ellipsis; }
     #folder-toggle.has-folder::after { content:'▾'; flex:none; }
-    #folder-toggle[aria-busy="true"]::after { content:'↻'; display:block; flex:none; font:17px/1 sans-serif; color:var(--accent); animation:folder-spin .85s linear infinite; }
+    #folder-toggle[aria-busy="true"]::after {
+      content:''; display:block; flex:none; width:18px; height:18px; background:var(--accent);
+      mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.25%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2012a8%208%200%201%201-2.343-5.657M13.4%206.343h4.257V2.1%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;
+      transform-origin:50% 50%; animation:folder-spin .85s linear infinite;
+    }
     @keyframes folder-spin { to { transform:rotate(360deg); } }
     #files-menu { position:fixed; z-index:9999; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 30px #0002; padding:7px; font-size:13px; }
     #files-menu input, #files-menu button { display:block; width:100%; padding:0 9px; height:32px; text-align:left; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1214,6 +1218,8 @@
     #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
     #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
     #name-dialog button[type=submit] { background:var(--accent); color:white; }
+    #files-menu button[hidden] { display:none; }
+    #files-menu button:disabled { color:var(--text-secondary); cursor:default; background:none; }
     #file-list { overflow:auto; max-height: min(45vh,320px); }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -1607,6 +1613,7 @@
   <div id="files-menu" hidden>
     <input type="search" id="file-filter" data-i18n-placeholder="searchPath" placeholder="搜索相对路径" aria-label="搜索相对路径">
     <div id="file-list"></div>
+    <button id="use-default" hidden></button>
     <button id="choose-folder" data-i18n="changeFolder">更换文件夹…</button>
   </div>
   <div id="file-actions" hidden>
@@ -1668,9 +1675,14 @@
     const saveHint = document.getElementById('save-hint');
     const toast = document.getElementById('toast');
 
-    const STORAGE_KEY = 'md_editor_content';
-    const FILENAME_KEY = 'md_editor_filename';
-    const BACKUP_DB_NAME = 'lengyi-markdown-backup';
+    const defaultFolderName = localFolderName(location);
+    // Keep the original keys for the shipped file and for HTTP deployments.
+    const workspaceSuffix = defaultFolderName && defaultFolderName !== 'markdown-editor'
+      ? ':' + defaultFolderName : '';
+    const sessionKey = 'folder-session' + workspaceSuffix;
+    const STORAGE_KEY = 'md_editor_content' + workspaceSuffix;
+    const FILENAME_KEY = 'md_editor_filename' + workspaceSuffix;
+    const BACKUP_DB_NAME = 'lengyi-markdown-backup' + workspaceSuffix;
     const BACKUP_STORE = 'documents';
     const BACKUP_KEY = 'current';
     const LAST_LOCATION_KEY = 'last-markdown-location';
@@ -2605,7 +2617,7 @@
       }
       applyLanguage();
       applyToolbarOverflow();
-      if (!localStorage.getItem('folder-session')) {
+      if (!localStorage.getItem(sessionKey)) {
         if (saved === null) restoreLargeBrowserBackupIfNeeded();
       }
     }
