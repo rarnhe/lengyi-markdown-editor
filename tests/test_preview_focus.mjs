@@ -96,6 +96,19 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await delay(100);
     }
     assert.ok(ready,'Standalone page did not render the test table');
+    for(let i=0;i<80 && !await evaluate("document.querySelector('#access-dialog').open");i++) await delay(50);
+    assert.equal(await evaluate("document.querySelector('#access-dialog').open"),true);
+    assert.equal(await evaluate("document.querySelector('#access-path').textContent"),'Documents/markdown-editor');
+    assert.equal(await evaluate("document.querySelector('#choose-folder').textContent"),'更换文件夹');
+    assert.equal(await evaluate("document.querySelectorAll('#files-menu > button').length"),1);
+    await evaluate("document.querySelector('#access-cancel').click();true");
+    assert.equal(await evaluate('editor.value'),source);
+    await evaluate(`window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;throw new DOMException('Cancel','AbortError')};
+      for(const id of ['folder-toggle','choose-folder','access-allow']) document.getElementById(id).click();true`);
+    assert.equal(await evaluate('window.pickerOpts.mode'),'readwrite');
+    assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
+    assert.equal(await evaluate('editor.value'),source);
+    console.log('First-launch access dialog, retry after cancellation and Documents picker mode PASS');
     await evaluate("window.testKeys=[];document.addEventListener('keydown',e=>window.testKeys.push([e.key,e.isTrusted]),true);true");
 
     for(const theme of ['light','dark']) {
@@ -271,13 +284,25 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       const result=byId('file-list').querySelector('button');
       if(result.scrollWidth>result.clientWidth+1) throw Error('Long relative path clipped');
       click('folder-toggle');
-      window.showDirectoryPicker=async()=>created;
-      click('folder-toggle'); click('choose-folder'); await wait();
+      let mode;
+      window.showDirectoryPicker=async options=>{mode=options.mode;return created;};
+      click('folder-toggle'); click('choose-folder'); click('access-browse'); await wait();
+      if(mode!=='readwrite') throw Error('Switch did not request readwrite');
       if(menu.hidden || JSON.stringify(query(''))!==JSON.stringify(empty)) throw Error('Empty folder layout');
       window.showDirectoryPicker=async()=>root;
-      click('choose-folder'); await wait();
+      click('choose-folder');
+      const saved=byId('known-folders').querySelectorAll('button');
+      if(saved.length!==2) throw Error('Expected two independent handles, got '+saved.length);
+      saved[0].click();
+      await wait();
+      if(editor.value!=='alpha') throw Error('Did not restore prior folder');
+      window.showDirectoryPicker=async()=>({queryPermission:async()=>'denied'});
+      click('folder-toggle');click('choose-folder');click('access-browse');await wait();
+      if(editor.value!=='alpha' || committedFilename!=='a.md') throw Error('Denied switch lost original');
+
       let busy = false;
       window.showDirectoryPicker = async()=>({
+        queryPermission:async()=>'granted',
         async *values(){
           busy = toggle.getAttribute('aria-busy')==='true' && arrow().animationName==='folder-spin' &&
             arrow().width===arrow().height && arrow().transformOrigin==='9px 9px' && arrow().maskImage!=='none';
@@ -286,7 +311,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         }
       });
       click('folder-toggle');
-      click('choose-folder');
+      click('choose-folder'); click('access-browse');
       await wait();
       if(!busy || toggle.disabled || arrow().content!==originalArrow || arrow().animationName!=='none')
         throw Error('Scan state did not recover');
@@ -411,6 +436,9 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     assert.equal(await evaluate('committedFilename'),'renamed.md');
     assert.equal(await evaluate("getMarkdown().endsWith('?pendingdraft') && getMarkdown().includes('A'.repeat(200000))"),true);
+    await evaluate("document.getElementById('folder-toggle').click();document.getElementById('choose-folder').click();true");
+    assert.equal(await evaluate("document.querySelectorAll('#known-folders button').length"),2);
+    console.log('Folder reuse, denied switch, deduplication and persisted handles after reload PASS');
     console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {

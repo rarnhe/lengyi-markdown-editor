@@ -24,7 +24,6 @@ function createFolderEditor() {
   const toggle = byId('folder-toggle'), menu = byId('files-menu');
   const filter = byId('file-filter'), list = byId('file-list');
   const folderIcon = toggle.innerHTML;
-  const useDefault = byId('use-default');
   const defaultPath = defaultFolderName ? 'Documents/'+defaultFolderName : '';
   let defaultDir = null;
   const access = {mode:'readwrite'};
@@ -42,8 +41,12 @@ function createFolderEditor() {
   let dbPromise, writes = Promise.resolve();
   function database() {
     if (!dbPromise) dbPromise = new Promise((resolve,reject) => {
-      const req = indexedDB.open('lengyi-workspace'+workspaceSuffix,1);
-      req.onupgradeneeded = () => req.result.createObjectStore('session');
+      const req = indexedDB.open('lengyi-workspace'+workspaceSuffix,2);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('session')) db.createObjectStore('session');
+        db.createObjectStore('folders',{keyPath:'id',autoIncrement:true});
+      };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
@@ -370,21 +373,25 @@ function createFolderEditor() {
   }
   async function connect(dir,asDefault=false) {
     const found = await scan(dir);
+    // Read the destination before detaching the original document. A denied
+    // read or failed write leaves the old selection and draft intact.
+    const revision = documentEditRevision;
     await flush();
-    if (current && !dirty) {
-      current = null;
-      currentMarkdownFileHandle = currentMarkdownHandleFilename = null;
+    let entry, data;
+    if (!dirty && found.size) {
+      entry = found.get([...found.keys()].sort(collator.compare)[0]);
+      data = await read(await entry.handle.getFile());
     }
+    if (revision!==documentEditRevision) error('内容已变化，请重新选择文件夹');
     if (asDefault) defaultDir = dir;
     install(dir,found);
-    if (!dirty && !found.size && !currentMarkdownFileHandle) {
-      display(null,{text:'',images:new Map()},t('filenameDefault'));
-    }
-    if (!dirty && found.size) await open(sorted()[0]);
-    else {
-      await backup();
-      showMenu();
-    }
+    if (entry) {
+      display({...entry,version:data.version},data,entry.handle.name);
+      warm();
+    } else if (!dirty) display(null,{text:'',images:new Map()},t('filenameDefault'));
+    await rememberFolder(dir,asDefault);
+    await backup();
+    if (!entry) showMenu();
   }
   async function reconnect(dir) {
     install(dir,await scan(dir));
@@ -406,36 +413,38 @@ function createFolderEditor() {
   }
   async function restore() {
     refreshTitle();
-    if (!localStorage.getItem(sessionKey)) {
-      dirty = localStorage.getItem(STORAGE_KEY) !== null;
-      return;
-    }
     const revision = documentEditRevision;
+    const changed = ()=>revision!==documentEditRevision || pending;
     try {
-      const draft = await readDraft();
-      if (revision !== documentEditRevision || pending || draft.text == null) return;
-      sessionStored = true;
-      defaultDir = defaultPath ? draft.defaultDir || null : null;
-      root = draft.root;
-      if (defaultPath && !defaultDir && root?.name === defaultFolderName) defaultDir = root;
-      // A pending edit belongs to its original file. Never move it to a different root.
-      if (defaultDir && !draft.dirty && (draft.path || !draft.text) &&
-          (!root || !await root.isSameEntry(defaultDir))) {
-        if (revision !== documentEditRevision || pending) return;
-        root = defaultDir;
-        disconnected = true;
-        refreshTitle();
-        if (await root.queryPermission(access) === 'granted' && !pending && revision === documentEditRevision) {
-          await run(()=>connect(defaultDir,true));
-        }
-        return;
+      await loadFolders().catch(e=>console.warn(e));
+      const draft = localStorage.getItem(sessionKey) ? await readDraft() : null;
+      if (changed()) return;
+      if (draft?.text != null) {
+        sessionStored = true;
+        root = draft.root;
+        if (defaultPath && !defaultDir) defaultDir = draft.defaultDir ||
+          (root?.name===defaultFolderName ? root : null);
+        // Migrate handles retained in sessions written before the registry.
+        await rememberFolder(defaultDir,true);
+        await rememberFolder(root);
+        if (changed()) return;
+        disconnected = !!root;
+        display(draft.path ? {path:draft.path,version:draft.version} : null,draft,draft.name,draft.position);
+      } else dirty = localStorage.getItem(STORAGE_KEY)!==null;
+
+      const preserve = dirty || (draft && !draft.path && draft.text);
+      const target = !preserve && defaultDir ? defaultDir : root;
+      const baseline = documentEditRevision;
+      if (target) {
+        const granted = await target.queryPermission(access)==='granted';
+        if (baseline!==documentEditRevision || pending) return;
+        if (!granted) return showAccess(target);
+        await run(async()=>{
+          if (root && await root.isSameEntry(target)) await reconnect(root);
+          else await connect(target,true);
+        });
       }
-      disconnected = !!root;
-      display(draft.path ? {path:draft.path,version:draft.version} : null,draft,draft.name,draft.position);
-      if (root && await root.queryPermission(access) === 'granted' && !pending) {
-        const dir = root;
-        await run(()=>reconnect(dir));
-      }
+      if (defaultPath && !defaultDir && !draft?.dirty && !dialog.open) showAccess();
     } catch (e) { showToast(e.message); }
   }
   function detach() {
@@ -448,23 +457,59 @@ function createFolderEditor() {
     positions.clear();
     refreshTitle();
   }
-  function chooseDefault() {
+  const accessDialog = byId('access-dialog');
+  const allow = byId('access-allow'), recent = byId('known-folders');
+  function showAccess(resume=null) {
     hide();
-    if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
-    // Invoke the picker directly in the click event to retain user activation.
-    const selection = window.showDirectoryPicker({...access,startIn:'documents',id:'markdown-documents'});
+    byId('access-title').textContent = t(resume || (defaultPath && !defaultDir) ? 'folderAccess' : 'changeFolder');
+    byId('access-path').textContent = resume ? (resume===defaultDir ? defaultPath : resume.name)
+      : defaultDir ? '' : defaultPath;
+    byId('access-note').textContent = t(defaultPath && !defaultDir && !resume ? 'folderScope' : 'chooseKnown');
+    allow.hidden = !resume && (!defaultPath || !!defaultDir);
+    allow.textContent = t(resume ? 'restoreFolder' : 'allowFolder');
+    allow.onclick = ()=>resume ? reuse(resume,resume===defaultDir) : pick(true);
+    recent.replaceChildren();
+    for (const row of known) {
+      const button = document.createElement('button');
+      const name = row.preferred ? defaultPath : row.handle.name || '/';
+      const duplicate = known.some(other=>other!==row && other.handle.name===row.handle.name);
+      button.textContent = name + (duplicate ? ' · #'+row.id : '');
+      button.onclick = ()=>reuse(row.handle,row.preferred);
+      recent.append(button);
+    }
+    if (!accessDialog.open) accessDialog.showModal();
+    (allow.hidden ? byId('access-browse') : allow).focus();
+  }
+  byId('access-cancel').onclick = ()=>accessDialog.close();
+  byId('access-browse').onclick = ()=>pick(false);
+
+  function reuse(dir,preferred) {
+    accessDialog.close();
+    // Start the permission check inside the click, before any scan or save.
+    const permission = dir.queryPermission(access).then(state=>
+      state==='granted' ? state : dir.requestPermission(access));
     return run(async()=>{
-      const parent = await selection;
-      const dir = await resolveDefaultDirectory(parent,defaultFolderName,
-        path=>window.confirm(t('createFolder')+' '+path+'？'));
-      if (dir) await connect(dir,true);
+      if (await permission!=='granted') error(t('folderDenied'));
+      if (root && await root.isSameEntry(dir)) {
+        if (disconnected) await reconnect(dir);
+        showMenu();
+      } else await connect(dir,preferred);
     });
   }
-  useDefault.onclick = chooseDefault;
-  function pick() {
-    if (!window.showDirectoryPicker) return showToast('当前浏览器不支持选择文件夹，请使用 Chrome 或 Edge');
-    const selection = window.showDirectoryPicker(access);
-    return run(async()=>connect(await selection));
+  function pick(asDefault=false) {
+    hide();
+    accessDialog.close();
+    if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
+    const selection = window.showDirectoryPicker(asDefault
+      ? {...access,startIn:'documents',id:'markdown-documents'} : access);
+    return run(async()=>{
+      const selected = await selection;
+      const dir = asDefault ? await resolveDefaultDirectory(selected,defaultFolderName,
+        path=>window.confirm(t('createFolder')+' '+path+'？')) : selected;
+      if (!dir) return;
+      if (await dir.queryPermission(access)!=='granted') error(t('folderDenied'));
+      await connect(dir,asDefault);
+    });
   }
   const renameAction = byId('rename-file'), dialog = byId('name-dialog');
   const stem = byId('name-stem'), extension = byId('name-extension');
@@ -730,7 +775,6 @@ function createFolderEditor() {
     const chrome = menu.offsetWidth - list.clientWidth +
       parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 4;
     let longest = Math.max(widthOf(t('noMarkdown')),widthOf(t('changeFolder')));
-    if (!useDefault.hidden) longest = Math.max(longest,widthOf(useDefault.textContent));
     for (const path of matches) longest = Math.max(longest,widthOf((path===current?.path?'✓ ':'')+path));
     const width = Math.min(innerWidth-24,Math.max(210,Math.ceil(longest+chrome)));
     menu.style.width = width+'px';
@@ -748,8 +792,6 @@ function createFolderEditor() {
   }
   function showMenu() {
     menuPaths = sorted();
-    useDefault.hidden = !defaultPath || (!!defaultDir && root === defaultDir);
-    useDefault.textContent = t('selectDocuments')+' · '+defaultFolderName;
     menu.hidden = false;
     toggle.setAttribute('aria-expanded','true');
     filter.value = '';
@@ -759,18 +801,10 @@ function createFolderEditor() {
   toggle.onclick = () => {
     if (!menu.hidden) return hide();
     if (!root) return defaultPath ? showMenu() : pick();
-    if (disconnected && !files.size) {
-      const dir = root;
-      const permission = dir.requestPermission(access);
-      return run(async()=>{
-        if (await permission !== 'granted') return showMenu();
-        await reconnect(dir);
-        showMenu();
-      });
-    }
+    if (disconnected && !files.size) return showAccess(root);
     showMenu();
   };
-  byId('choose-folder').onclick = () => { hide(); pick(); };
+  byId('choose-folder').onclick = ()=>showAccess(disconnected ? root : null);
   filter.oninput = search;
   list.onscroll = ()=>{actions.hidden=true;draw();};
   menu.onkeydown = e => {
