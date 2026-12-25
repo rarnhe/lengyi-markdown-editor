@@ -20,7 +20,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     '--remote-debugging-pipe','--user-data-dir='+dir,'about:blank'],
     {stdio:['ignore','ignore','ignore','pipe','pipe']});
   let nextId=0, buffer='';
-  const pending=new Map();
+  const pending=new Map(), nativeDialogs=[];
   child.stdio[4].setEncoding('utf8');
   child.stdio[4].on('data',chunk=>{
     buffer+=chunk;
@@ -28,6 +28,11 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     while ((end=buffer.indexOf('\0'))!==-1) {
       const message=JSON.parse(buffer.slice(0,end));
       buffer=buffer.slice(end+1);
+      if (message.method==='Page.javascriptDialogOpening') {
+        nativeDialogs.push(message.params);
+        void send('Page.handleJavaScriptDialog',{accept:true});
+        continue;
+      }
       const request=pending.get(message.id);
       if (!request) continue;
       pending.delete(message.id);
@@ -87,6 +92,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await send('Page.enable');
     await send('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:1,mobile:false});
     await send('Page.addScriptToEvaluateOnNewDocument',{source:
+      "if(location.protocol==='file:')window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;throw new DOMException('Cancel','AbortError')};"+
       "localStorage.setItem('md_editor_help_shown','true');if(location.protocol==='file:')localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
     await send('Page.navigate',{url:pathToFileURL(resolve('dist/markdown-editor.html')).href});
     let ready=false;
@@ -96,19 +102,22 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await delay(100);
     }
     assert.ok(ready,'Standalone page did not render the test table');
-    for(let i=0;i<80 && !await evaluate("document.querySelector('#access-dialog').open");i++) await delay(50);
-    assert.equal(await evaluate("document.querySelector('#access-dialog').open"),true);
-    assert.equal(await evaluate("document.querySelector('#access-path').textContent"),'Documents/markdown-editor');
+    for(let i=0;i<80 && !nativeDialogs.length;i++) await delay(50);
+    assert.equal(nativeDialogs.length,1);
+    assert.equal(nativeDialogs[0].type,'confirm');
+    assert.ok(nativeDialogs[0].message.includes('Documents/markdown-editor'));
+    assert.equal(await evaluate("document.querySelector('#access-dialog,#known-folders')===null"),true);
     assert.equal(await evaluate("document.querySelector('#choose-folder').textContent"),'更换文件夹');
     assert.equal(await evaluate("document.querySelectorAll('#files-menu > button').length"),1);
-    await evaluate("document.querySelector('#access-cancel').click();true");
     assert.equal(await evaluate('editor.value'),source);
-    await evaluate(`window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;throw new DOMException('Cancel','AbortError')};
-      for(const id of ['folder-toggle','choose-folder','access-allow']) document.getElementById(id).click();true`);
+    if(!await evaluate('!!window.pickerOpts')){
+      assert.equal(await evaluate('document.activeElement.id'),'folder-toggle');
+      await click(await center('#folder-toggle'));
+    }
     assert.equal(await evaluate('window.pickerOpts.mode'),'readwrite');
     assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
     assert.equal(await evaluate('editor.value'),source);
-    console.log('First-launch access dialog, retry after cancellation and Documents picker mode PASS');
+    console.log('Native startup confirm, direct Documents picker and cancellation PASS');
     await evaluate("window.testKeys=[];document.addEventListener('keydown',e=>window.testKeys.push([e.key,e.isTrusted]),true);true");
 
     for(const theme of ['light','dark']) {
@@ -286,18 +295,15 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       click('folder-toggle');
       let mode;
       window.showDirectoryPicker=async options=>{mode=options.mode;return created;};
-      click('folder-toggle'); click('choose-folder'); click('access-browse'); await wait();
+      click('folder-toggle'); click('choose-folder'); await wait();
       if(mode!=='readwrite') throw Error('Switch did not request readwrite');
       if(menu.hidden || JSON.stringify(query(''))!==JSON.stringify(empty)) throw Error('Empty folder layout');
       window.showDirectoryPicker=async()=>root;
       click('choose-folder');
-      const saved=byId('known-folders').querySelectorAll('button');
-      if(saved.length!==2) throw Error('Expected two independent handles, got '+saved.length);
-      saved[0].click();
       await wait();
       if(editor.value!=='alpha') throw Error('Did not restore prior folder');
       window.showDirectoryPicker=async()=>({queryPermission:async()=>'denied'});
-      click('folder-toggle');click('choose-folder');click('access-browse');await wait();
+      click('folder-toggle');click('choose-folder');await wait();
       if(editor.value!=='alpha' || committedFilename!=='a.md') throw Error('Denied switch lost original');
 
       let busy = false;
@@ -311,7 +317,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
         }
       });
       click('folder-toggle');
-      click('choose-folder'); click('access-browse');
+      click('choose-folder');
       await wait();
       if(!busy || toggle.disabled || arrow().content!==originalArrow || arrow().animationName!=='none')
         throw Error('Scan state did not recover');
@@ -436,8 +442,17 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     assert.equal(await evaluate('committedFilename'),'renamed.md');
     assert.equal(await evaluate("getMarkdown().endsWith('?pendingdraft') && getMarkdown().includes('A'.repeat(200000))"),true);
-    await evaluate("document.getElementById('folder-toggle').click();document.getElementById('choose-folder').click();true");
-    assert.equal(await evaluate("document.querySelectorAll('#known-folders button').length"),2);
+    const registry=await send('Runtime.evaluate',{expression:`new Promise((resolve,reject)=>{
+      const open=indexedDB.open('lengyi-workspace');
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{
+        const db=open.result;
+        const req=db.transaction('folders').objectStore('folders').count();
+        req.onsuccess=()=>{db.close();resolve(req.result);};
+      };
+    })`,awaitPromise:true,returnByValue:true});
+    assert.equal(registry.result.value,2);
+    assert.equal(nativeDialogs.length,1,'No extra confirmation before switching folders');
     console.log('Folder reuse, denied switch, deduplication and persisted handles after reload PASS');
     console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');

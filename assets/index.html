@@ -1198,24 +1198,14 @@
     #files-menu input, #files-menu button { display:block; width:100%; padding:0 9px; height:32px; text-align:left; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #files-menu input { background:var(--surface); border:1px solid var(--border); color:inherit; }
     #files-menu button:is(:hover,:focus,[aria-current=true]) { color:var(--accent); background:var(--surface); }
-    #access-dialog { margin:auto; width:min(430px,92vw); padding:22px; }
-    #access-dialog strong { font-size:17px; }
-    #access-path { display:block; color:var(--accent); overflow-wrap:anywhere; margin-top:12px; }
-    #access-path:empty, #access-dialog button[hidden] { display:none; }
-    #access-note { font-size:13px; line-height:1.65; margin:10px 0; color:var(--text-secondary); }
-    #known-folders { max-height:35vh; overflow:auto; }
-    #known-folders button { display:block; width:100%; text-align:left; margin:4px 0; overflow-wrap:anywhere; }
-    #known-folders button:hover { border-color:var(--accent); }
-    #access-dialog #access-allow { background:var(--accent); color:white; }
-    #access-dialog footer { flex-wrap:wrap; }
-    #access-dialog, #file-actions, #delete-dialog, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
+    #file-actions, #delete-dialog, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
     #file-actions { position:fixed; z-index:10000; padding:4px; font-size:13px; }
     #file-actions button { display:block; width:100%; border:0; background:none; padding:7px 14px; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:5px; }
     #file-actions #delete-file { color:var(--danger); }
     #file-actions button:hover, #file-actions button:focus-visible { background:var(--surface); }
     #rename-file:hover { color:var(--accent); background:var(--surface); }
     #delete-dialog, #name-dialog { margin:auto; width:min(360px,92vw); padding:20px; }
-    #access-dialog::backdrop, #delete-dialog::backdrop, #name-dialog::backdrop { background:#0004; }
+    #delete-dialog::backdrop, #name-dialog::backdrop { background:#0004; }
     #delete-path { display:block; overflow-wrap:anywhere; margin:12px 0; font-size:14px; }
     #delete-dialog #delete-confirm { background:#be3030; color:white; }
     #name-extension { flex:none; white-space:nowrap; }
@@ -1225,8 +1215,8 @@
     .stem-box { flex:1; min-width:0; overflow:clip; }
     #name-stem { display:block; width:100%; transform-origin:left center; background:none; color:inherit; font:inherit; outline:none; border:0; }
     #name-extension, #name-message { color:var(--text-secondary); font-size:13px; overflow-wrap:anywhere; }
-    #access-dialog footer, #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
-    #access-dialog button, #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
+    #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
+    #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
     #name-dialog button[type=submit] { background:var(--accent); color:white; }
     #files-menu button[hidden] { display:none; }
     #files-menu button:disabled { color:var(--text-secondary); cursor:default; background:none; }
@@ -1625,17 +1615,6 @@
     <div id="file-list"></div>
     <button id="choose-folder" data-i18n="changeFolder">更换文件夹</button>
   </div>
-  <dialog id="access-dialog" aria-labelledby="access-title" aria-describedby="access-note">
-    <strong id="access-title"></strong>
-    <bdi id="access-path"></bdi>
-    <p id="access-note"></p>
-    <div id="known-folders"></div>
-    <footer>
-      <button id="access-cancel" data-i18n="cancel">取消</button>
-      <button id="access-browse" data-i18n="pickFolder">选择文件夹</button>
-      <button id="access-allow"></button>
-    </footer>
-  </dialog>
   <div id="file-actions" hidden>
     <button id="rename-file" data-i18n="renameFile">重命名</button>
     <button id="delete-file" data-i18n="deleteFile">删除</button>

@@ -62,3 +62,22 @@ test('folder registry retains distinct same-name handles and migrates the defaul
   assert.equal(reopened.known.length,2);
   assert.equal(reopened.preferred().id,1);
 });
+
+test('a native confirm alone never grants write access or triggers a background request',async()=>{
+  const source=readFileSync('assets/workspace.js','utf8');
+  const fragment=source.slice(source.indexOf('  let nextAccess'),source.indexOf('  function pick('));
+  const calls=[];
+  let accept=false;
+  const dir={name:'notes',requestPermission(options){calls.push(options.mode);return Promise.resolve('granted');}};
+  const ctx={window:{confirm:()=>accept},navigator:{userActivation:{isActive:false}},
+    defaultDir:dir,defaultPath:'Documents/notes',t:k=>k,access:{mode:'readwrite'},root:null,
+    toggle:{focus:()=>calls.push('focus')},run:fn=>fn(),connect:async()=>calls.push('connect')};
+  const api=vm.runInNewContext(fragment+'\n({promptAccess,beginAccess})',ctx);
+  api.promptAccess(dir);
+  assert.deepEqual(calls,[]);
+  accept=true;
+  api.promptAccess(dir);
+  assert.deepEqual(calls,['focus']);
+  await api.beginAccess();
+  assert.deepEqual(calls,['focus','readwrite','connect']);
+});

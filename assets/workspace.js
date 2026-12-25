@@ -481,13 +481,13 @@ function createFolderEditor() {
       if (target) {
         const granted = await target.queryPermission(access)==='granted';
         if (baseline!==documentEditRevision || pending) return;
-        if (!granted) return showAccess(target);
+        if (!granted) return promptAccess(target);
         await run(async()=>{
           if (root && await root.isSameEntry(target)) await reconnect(root);
           else await connect(target,true);
         });
       }
-      if (defaultPath && !defaultDir && !draft?.dirty && !dialog.open) showAccess();
+      if (defaultPath && !defaultDir && !root && !dialog.open) promptAccess();
     } catch (e) { showToast(e.message); }
   }
   function detach() {
@@ -500,37 +500,27 @@ function createFolderEditor() {
     positions.clear();
     refreshTitle();
   }
-  const accessDialog = byId('access-dialog');
-  const allow = byId('access-allow'), recent = byId('known-folders');
-  function showAccess(resume=null) {
-    hide();
-    byId('access-title').textContent = t(resume || (defaultPath && !defaultDir) ? 'folderAccess' : 'changeFolder');
-    byId('access-path').textContent = resume ? (resume===defaultDir ? defaultPath : resume.name)
-      : defaultDir ? '' : defaultPath;
-    byId('access-note').textContent = t(defaultPath && !defaultDir && !resume ? 'folderScope' : 'chooseKnown');
-    allow.hidden = !resume && (!defaultPath || !!defaultDir);
-    allow.textContent = t(resume ? 'restoreFolder' : 'allowFolder');
-    allow.onclick = ()=>resume ? reuse(resume,resume===defaultDir) : pick(true);
-    recent.replaceChildren();
-    for (const row of known) {
-      const button = document.createElement('button');
-      const name = row.preferred ? defaultPath : row.handle.name || '/';
-      const duplicate = known.some(other=>other!==row && other.handle.name===row.handle.name);
-      button.textContent = name + (duplicate ? ' · #'+row.id : '');
-      button.onclick = ()=>reuse(row.handle,row.preferred);
-      recent.append(button);
-    }
-    if (!accessDialog.open) accessDialog.showModal();
-    (allow.hidden ? byId('access-browse') : allow).focus();
+  // A browser confirm is only an introduction. Clicking OK does not normally
+  // give the document transient activation for a file-system permission prompt.
+  let nextAccess = null;
+  function promptAccess(dir=null) {
+    if (!dir && !window.showDirectoryPicker) return;
+    const path = dir && dir!==defaultDir ? dir.name : defaultPath;
+    const text = [t('folderAccess'),path,dir ? '' : t('folderScope'),t('nativeAccess')];
+    if (!window.confirm(text.filter(Boolean).join('\n\n'))) return;
+    nextAccess = dir ? ()=>reuse(dir,dir===defaultDir) : ()=>pick(true);
+    toggle.focus({preventScroll:true});
+    if (navigator.userActivation?.isActive) return beginAccess();
   }
-  byId('access-cancel').onclick = ()=>accessDialog.close();
-  byId('access-browse').onclick = ()=>pick(false);
-
+  function beginAccess() {
+    const action = nextAccess;
+    nextAccess = null;
+    return action();
+  }
   function reuse(dir,preferred) {
-    accessDialog.close();
-    // Start the permission check inside the click, before any scan or save.
-    const permission = dir.queryPermission(access).then(state=>
-      state==='granted' ? state : dir.requestPermission(access));
+    // With an existing handle requestPermission opens the native prompt
+    // only if required. Invoke it synchronously in the trusted button click.
+    const permission = dir.requestPermission(access);
     return run(async()=>{
       if (await permission!=='granted') error(t('folderDenied'));
       if (root && await root.isSameEntry(dir)) {
@@ -541,7 +531,6 @@ function createFolderEditor() {
   }
   function pick(asDefault=false) {
     hide();
-    accessDialog.close();
     if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
     const selection = window.showDirectoryPicker(asDefault
       ? {...access,startIn:'documents',id:'markdown-documents'} : access);
@@ -551,7 +540,8 @@ function createFolderEditor() {
         path=>window.confirm(t('createFolder')+' '+path+'？')) : selected;
       if (!dir) return;
       if (await dir.queryPermission(access)!=='granted') error(t('folderDenied'));
-      await connect(dir,asDefault);
+      if (disconnected && root && await root.isSameEntry(dir)) await reconnect(dir);
+      else await connect(dir,asDefault);
     });
   }
   const renameAction = byId('rename-file'), dialog = byId('name-dialog');
@@ -843,11 +833,11 @@ function createFolderEditor() {
   }
   toggle.onclick = () => {
     if (!menu.hidden) return hide();
-    if (!root) return defaultPath ? showMenu() : pick();
-    if (disconnected && !files.size) return showAccess(root);
+    if (nextAccess) return beginAccess();
+    if (!root && !defaultPath) return pick();
     showMenu();
   };
-  byId('choose-folder').onclick = ()=>showAccess(disconnected ? root : null);
+  byId('choose-folder').onclick = ()=>pick(false);
   filter.oninput = search;
   list.onscroll = ()=>{actions.hidden=true;draw();};
   menu.onkeydown = e => {
