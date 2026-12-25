@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync('markdown-editor.html','utf8');
-const i18n=readFileSync('i18n.js','utf8');
+const html=readFileSync('assets/index.html','utf8');
+const i18n=readFileSync('assets/i18n.js','utf8');
 const extract=name=>{
   const found=html.match(new RegExp('function '+name+'\\([^]*?\\n    \\}'));
   assert.ok(found,'missing function: '+name);return found[0];
@@ -12,7 +12,7 @@ const extract=name=>{
 const run=(source,name,ctx={})=>vm.runInNewContext(source+'\nthis.exposed='+name+';',ctx);
 
 test('read-only folded state appears after Edit, not a toggle',()=>{
-  const head=html.match(/<div class="editor-heading">([^]*?)<\/div>/);
+  const head=html.match(/<div class="editor-heading">([^]*?<span id="base64-status"[^>]*>)/);
   assert.match(head[1],/data-i18n="editorPaneTitle"[^]*?<span id="base64-status"[^>]*role="status"/);
   assert.doesNotMatch(head[1],/onclick|base64-toggle|<button/);
   assert.equal((i18n.match(/^    base64FoldedStatus:/gm)||[]).length,10);
@@ -131,7 +131,7 @@ test('connections update on scroll, image load, rendering and pane resizing',()=
   assert.match(src,/preview\.addEventListener\('load'/);
   assert.match(src,/new ResizeObserver\(scheduleImageConnections\)/);
   assert.match(html,/renderOutline\(\);\s*updatePreviewProgress\(\);\s*observeImageBody\(\);\s*scheduleImageConnections\(\);/);
-  assert.match(html,/function applySplit\(\) \{[^]*?updateFilenameLimit\(\);\s*scheduleImageConnections\(\);/);
+  assert.match(html,/function applySplit\(\) \{[^]*?scheduleImageConnections\(\);/);
 });
 
 

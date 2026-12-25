@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync('markdown-editor.html','utf8');
+const html = readFileSync('assets/index.html','utf8');
 const code = html.split('// Table paste BEGIN')[1].split('// Table paste END')[0];
 const history = html.slice(html.indexOf('function pushHistory()'),html.indexOf('function formatBold()'));
 function harness(value='', start=value.length, end=start) {

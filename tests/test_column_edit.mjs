@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync('markdown-editor.html','utf8');
+const html = readFileSync('assets/index.html','utf8');
 const code = html.match(/\/\/ Column editing BEGIN([\s\S]*?)\/\/ Column editing END/);
 assert.ok(code, 'rectangular selection module exists');
 

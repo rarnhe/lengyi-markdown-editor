@@ -15,7 +15,7 @@ const i18n = {
 <p><b>保存、导入与导出</b></p>
 <ul>
   <li>按 <code>Ctrl+S</code> 下载 Markdown，编辑器每 500ms 自动保存一次；按 <code>Ctrl+F</code> 查找。</li>
-  <li>点「导入」导入本地 .md / .txt，或直接把文件拖进窗口。</li>
+  <li>点「导入」导入本地 .md / .markdown，或直接把文件拖进窗口。选择文件夹后，右键单击列表中的文件即可重命名。清空正文会提示新建文档，取消可保留原文。</li>
   <li>点「导出」导出 Markdown、HTML、Word、PDF（打印另存为）或图片。</li>
 </ul>
 <p><b>图片与公式</b></p>
@@ -32,6 +32,14 @@ const i18n = {
 <p><b>常用快捷键</b>：<code>Ctrl+S</code> 下载 Markdown，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
 `,
     welcomeDoc: '# 欢迎使用 Markdown 编辑器\n\n在左侧输入 Markdown，右侧即可**实时预览**。\n\n## 功能\n\n- 自动保存到浏览器本地\n- 支持导入 / 导出 `.md` 文件\n- Alt+Shift: column editing\n- 快捷键：Ctrl+S 下载 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '删除', deleteQuestion: '确认删除此文件？', deleteWarning: '文件及未保存的修改将被删除，无法撤销。', scanningFiles: '正在搜索 Markdown 文件',
+    renameFile: '重命名', newDocument: '新建文档', createFile: '创建',
+    noMarkdown: '未找到 Markdown 文件', createFolder: '是否新建文件夹',
+    folderAccess: "文件夹访问权限",
+    nativeAccess: "确定后，请按 Enter 或点击预览栏的文件名，向浏览器申请读写权限。",
+    folderScope: "请选择同名文件夹并允许读取、创建、修改、重命名和删除文件。若目录不存在，可选择“文档”作为父目录，确认后创建。",
+    folderDenied: "未获得读写权限，已保留当前文档。",
+    pickFolder: '选择文件夹', searchPath: '搜索相对路径', changeFolder: '更换文件夹',
     filenameTitle: '文件名',
     openTime: '打开时间：{0}',
     importTime: '导入时间：{0}',
@@ -162,7 +170,7 @@ const i18n = {
     toastPasteImageUnsupported: '剪贴板图片格式暂不支持，请在 PowerPoint 中另存或复制为 PNG/JPG 后再粘贴。',
     toastEnterImageUrl: '请输入图片链接',
     toastSelectImageFirst: '请先选择图片',
-    toastDropUnsupported: '仅支持 .md / .markdown / .txt 或图片文件',
+    toastDropUnsupported: '仅支持 .md / .markdown 或图片文件',
     promptLinkUrl: '请输入链接地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 处匹配',
@@ -197,7 +205,7 @@ const i18n = {
 <p><b>儲存、匯入與匯出</b></p>
 <ul>
   <li>按 <code>Ctrl+S</code> 下載 Markdown，編輯器每 500ms 自動儲存；按 <code>Ctrl+F</code> 尋找。</li>
-  <li>點「匯入」匯入本地 .md / .txt，或直接把檔案拖進視窗。</li>
+  <li>點「匯入」匯入本地 .md / .markdown，或直接把檔案拖進視窗。</li>
   <li>點「匯出」匯出 Markdown、HTML、Word、PDF（列印另存為 PDF）或圖片。</li>
 </ul>
 <p><b>圖片與公式</b></p>
@@ -214,6 +222,14 @@ const i18n = {
 <p><b>常用快捷鍵</b>：<code>Ctrl+S</code> 下載 Markdown，<code>Ctrl+Z</code> 復原，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 粗體，<code>Ctrl+I</code> 斜體，<code>Ctrl+U</code> 底線，<code>Ctrl+K</code> 連結，<code>Ctrl+Shift+K</code> 圖片，<code>Ctrl+F</code> 尋找，<code>Ctrl+H</code> 取代，<code>Tab</code> 插入 4 空格縮排。</p>
 `,
     welcomeDoc: '# 歡迎使用 Markdown 編輯器\n\n在左側輸入 Markdown，右側即可**即時預覽**。\n\n## 功能\n\n- 自動儲存到瀏覽器本地\n- 支援匯入 / 匯出 `.md` 檔案\n- Alt+Shift: column editing\n- 快捷鍵：Ctrl+S 下載 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '刪除', deleteQuestion: '確認刪除此檔案？', deleteWarning: '將刪除檔案與未儲存的變更，無法復原。', scanningFiles: '正在搜尋 Markdown 檔案',
+    renameFile: '重新命名', newDocument: '新增文件', createFile: '建立',
+    noMarkdown: '未找到 Markdown 檔案', createFolder: '是否建立資料夾',
+    folderAccess: "資料夾存取權限",
+    nativeAccess: "確定後，請按 Enter 或點擊預覽列的檔名，向瀏覽器申請讀寫權限。",
+    folderScope: "請選擇同名資料夾並允許讀取、建立、修改、重新命名與刪除。若不存在，可選擇文件目錄後確認建立。",
+    folderDenied: "未取得讀寫權限，已保留原文。",
+    pickFolder: '選擇資料夾', searchPath: '搜尋相對路徑', changeFolder: '更換資料夾',
     filenameTitle: '檔案名稱',
     openTime: '開啟時間：{0}',
     importTime: '匯入時間：{0}',
@@ -344,7 +360,7 @@ const i18n = {
     toastPasteImageUnsupported: '剪貼簿圖片格式尚未支援，請先將圖片儲存或複製為 PNG/JPG 後再貼上。',
     toastEnterImageUrl: '請輸入圖片連結',
     toastSelectImageFirst: '請先選擇圖片',
-    toastDropUnsupported: '僅支援 .md / .markdown / .txt 或圖片檔案',
+    toastDropUnsupported: '僅支援 .md / .markdown 或圖片檔案',
     promptLinkUrl: '請輸入連結地址',
     promptLinkDefault: 'https://',
     statusFoundMatch: '找到 1 處匹配',
@@ -379,7 +395,7 @@ const i18n = {
 <p><b>Save, import & export</b></p>
 <ul>
   <li>Press <code>Ctrl+S</code> to download Markdown; auto-save runs every 500 ms. Use <code>Ctrl+F</code> to find.</li>
-  <li>Click Import to open a local .md / .txt file, or drag a file into the window.</li>
+  <li>Click Import to open a local .md / .markdown file, or drag a file into the window.</li>
   <li>Click Export to Markdown, HTML, Word, PDF (print to PDF), or image.</li>
 </ul>
 <p><b>Images & math</b></p>
@@ -396,6 +412,14 @@ const i18n = {
 <p><b>Common shortcuts</b>: <code>Ctrl+S</code> Download Markdown, <code>Ctrl+Z</code> Undo, <code>Ctrl+Y / Ctrl+Shift+Z</code> Redo, <code>Ctrl+B</code> Bold, <code>Ctrl+I</code> Italic, <code>Ctrl+U</code> Underline, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Find, <code>Ctrl+H</code> Replace, <code>Tab</code> insert 4-space indent.</p>
 `,
     welcomeDoc: '# Welcome to the Markdown Editor\n\nType Markdown on the left and see the **live preview** on the right.\n\n## Features\n\n- Auto-saved to browser local storage\n- Import / export `.md` files\n- Alt+Shift: column editing\n- Shortcut: Ctrl+S to download Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Delete', deleteQuestion: 'Delete this file?', deleteWarning: 'The file and unsaved edits will be lost. This cannot be undone.', scanningFiles: 'Scanning Markdown files',
+    renameFile: 'Rename', newDocument: 'New document', createFile: 'Create',
+    noMarkdown: 'No Markdown files found', createFolder: 'Create folder',
+    folderAccess: "Folder access",
+    nativeAccess: "After confirming, press Enter or click the preview header to request read/write access from the browser.",
+    folderScope: "Select the matching folder to read, create, edit, rename and delete files. If missing, select Documents and confirm creation.",
+    folderDenied: "Read/write access denied. Your document is unchanged.",
+    pickFolder: 'Choose folder', searchPath: 'Search relative paths', changeFolder: 'Change folder',
     filenameTitle: 'Filename',
     openTime: 'Opened: {0}',
     importTime: 'Imported: {0}',
@@ -526,7 +550,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Clipboard image format is unsupported. Copy or export it as PNG/JPG before pasting.',
     toastEnterImageUrl: 'Please enter an image URL',
     toastSelectImageFirst: 'Please select an image first',
-    toastDropUnsupported: 'Only .md / .markdown / .txt or image files are supported',
+    toastDropUnsupported: 'Only .md / .markdown or image files are supported',
     promptLinkUrl: 'Please enter the link address',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 match found',
@@ -561,7 +585,7 @@ const i18n = {
 <p><b>保存、インポート、エクスポート</b></p>
 <ul>
   <li><code>Ctrl+S</code> で Markdown をダウンロード；500ms ごとに自動保存されます。検索は <code>Ctrl+F</code>。</li>
-  <li>⬆ インポートでローカルの .md / .txt を開くか、ファイルをウィンドウにドラッグ。</li>
+  <li>⬆ インポートでローカルの .md / .markdown を開くか、ファイルをウィンドウにドラッグ。</li>
   <li>⬇ エクスポートで Markdown、HTML、Word、PDF（PDF として保存）、画像を出力。</li>
 </ul>
 <p><b>画像と数式</b></p>
@@ -578,6 +602,14 @@ const i18n = {
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
 `,
     welcomeDoc: '# Markdown エディタへようこそ\n\n左側に Markdown を入力すると、右側に**リアルタイムプレビュー**が表示されます。\n\n## 機能\n\n- ブラウザのローカルに自動保存\n- `.md` ファイルのインポート / エクスポート\n- Alt+Shift: column editing\n- ショートカット：Ctrl+S で Markdown をダウンロード\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '削除', deleteQuestion: 'ファイルを削除しますか？', deleteWarning: '未保存の変更も失われます。元に戻せません。', scanningFiles: 'Markdown ファイルを検索中',
+    renameFile: '名前を変更', newDocument: '新規文書', createFile: '作成',
+    noMarkdown: 'Markdown ファイルがありません', createFolder: 'フォルダーを作成しますか',
+    folderAccess: "フォルダーの権限",
+    nativeAccess: "確認後に Enter キーを押すか、プレビューの見出しをクリックして読み書きの権限を要求してください。",
+    folderScope: "同名のフォルダーの読み書き・削除を許可してください。存在しない場合は書類を選択して作成を確認します。",
+    folderDenied: "読み書きできません。元の文書は保持されます。",
+    pickFolder: 'フォルダーを選択', searchPath: '相対パスを検索', changeFolder: 'フォルダーを変更',
     filenameTitle: 'ファイル名',
     openTime: '起動時刻：{0}',
     importTime: '読込時刻：{0}',
@@ -708,7 +740,7 @@ const i18n = {
     toastPasteImageUnsupported: 'クリップボードの画像形式には対応していません。PNG/JPG でコピーまたは保存してから貼り付けてください。',
     toastEnterImageUrl: '画像 URL を入力してください',
     toastSelectImageFirst: '先に画像を選択してください',
-    toastDropUnsupported: '.md / .markdown / .txt または画像ファイルのみ対応しています',
+    toastDropUnsupported: '.md / .markdown または画像ファイルのみ対応しています',
     promptLinkUrl: 'リンク先を入力してください',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 件見つかりました',
@@ -743,7 +775,7 @@ const i18n = {
 <p><b>저장, 가져오기 및 내보내기</b></p>
 <ul>
   <li><code>Ctrl+S</code>로 Markdown 다운로드하고 500ms마다 자동 저장됩니다. 찾기는 <code>Ctrl+F</code>.</li>
-  <li>⬆ 가져오기로 로컬 .md / .txt를 열거나 파일을 창으로 드래그하세요.</li>
+  <li>⬆ 가져오기로 로컬 .md / .markdown를 열거나 파일을 창으로 드래그하세요.</li>
   <li>⬇ 내보내기로 Markdown, HTML, Word, PDF(PDF로 저장), 이미지 출력.</li>
 </ul>
 <p><b>이미지와 수식</b></p>
@@ -760,6 +792,14 @@ const i18n = {
 <p><b>자주 사용하는 단축키</b>: <code>Ctrl+S</code> Markdown 다운로드, <code>Ctrl+Z</code> 실행 취소, <code>Ctrl+Y / Ctrl+Shift+Z</code> 다시 실행, <code>Ctrl+B</code> 굵게, <code>Ctrl+I</code> 기울임, <code>Ctrl+U</code> 밑줄, <code>Ctrl+K</code> 링크, <code>Ctrl+Shift+K</code> 이미지, <code>Ctrl+F</code> 찾기, <code>Ctrl+H</code> 바꾸기, <code>Tab</code> 4칸 들여쓰기.</p>
 `,
     welcomeDoc: '# Markdown 편집기에 오신 것을 환영합니다\n\n왼쪽에 Markdown을 입력하면 오른쪽에 **실시간 미리보기**가 표시됩니다.\n\n## 기능\n\n- 브라우저 로컬에 자동 저장\n- `.md` 파일 가져오기 / 내보내기\n- Alt+Shift: column editing\n- 단축키: Ctrl+S Markdown 다운로드\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '삭제', deleteQuestion: '파일을 삭제할까요?', deleteWarning: '저장하지 않은 변경 사항도 삭제되며 복구할 수 없습니다.', scanningFiles: 'Markdown 파일 검색 중',
+    renameFile: '이름 바꾸기', newDocument: '새 문서', createFile: '만들기',
+    noMarkdown: 'Markdown 파일 없음', createFolder: '폴더를 만들까요',
+    folderAccess: "폴더 권한",
+    nativeAccess: "확인 후 Enter 키를 누르거나 미리보기 제목을 클릭하여 읽기 및 쓰기 권한을 요청하세요.",
+    folderScope: "같은 이름의 폴더에 읽기, 쓰기 및 삭제 권한을 허용하세요. 없으면 문서를 선택하고 생성을 확인하세요.",
+    folderDenied: "읽기 및 쓰기 권한이 없습니다. 문서를 유지합니다.",
+    pickFolder: '폴더 선택', searchPath: '상대 경로 검색', changeFolder: '폴더 변경',
     filenameTitle: '파일 이름',
     openTime: '열린 시각: {0}',
     importTime: '가져온 시각: {0}',
@@ -890,7 +930,7 @@ const i18n = {
     toastPasteImageUnsupported: '클립보드 이미지 형식이 지원되지 않습니다. PNG/JPG로 복사하거나 저장한 뒤 붙여넣으세요.',
     toastEnterImageUrl: '이미지 링크를 입력하세요',
     toastSelectImageFirst: '먼저 이미지를 선택하세요',
-    toastDropUnsupported: '.md / .markdown / .txt 또는 이미지 파일만 지원합니다',
+    toastDropUnsupported: '.md / .markdown 또는 이미지 파일만 지원합니다',
     promptLinkUrl: '링크 주소를 입력하세요',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1개 일치 항목 찾음',
@@ -925,7 +965,7 @@ const i18n = {
 <p><b>Guardar, importar y exportar</b></p>
 <ul>
   <li>Pulsa <code>Ctrl+S</code> para descargar Markdown; el guardado automático se ejecuta cada 500 ms. Usa <code>Ctrl+F</code> para buscar.</li>
-  <li>Haz clic en ⬆ Importar para abrir un archivo .md / .txt local, o arrastra un archivo a la ventana.</li>
+  <li>Haz clic en ⬆ Importar para abrir un archivo .md / .markdown local, o arrastra un archivo a la ventana.</li>
   <li>Haz clic en ⬇ Exportar a Markdown, HTML, Word, PDF (imprimir como PDF) o imagen.</li>
 </ul>
 <p><b>Imágenes y matemáticas</b></p>
@@ -942,6 +982,14 @@ const i18n = {
 <p><b>Atajos comunes</b>: <code>Ctrl+S</code> Descargar Markdown, <code>Ctrl+Z</code> Deshacer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rehacer, <code>Ctrl+B</code> Negrita, <code>Ctrl+I</code> Cursiva, <code>Ctrl+U</code> Subrayado, <code>Ctrl+K</code> Enlace, <code>Ctrl+Shift+K</code> Imagen, <code>Ctrl+F</code> Buscar, <code>Ctrl+H</code> Reemplazar, <code>Tab</code> insertar sangría de 4 espacios.</p>
 `,
     welcomeDoc: '# Bienvenido al Editor Markdown\n\nEscribe Markdown a la izquierda y ve la **vista previa en tiempo real** a la derecha.\n\n## Características\n\n- Guardado automático en el almacenamiento local del navegador\n- Importar / exportar archivos `.md`\n- Alt+Shift: column editing\n- Atajo: Ctrl+S para descargar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Eliminar', deleteQuestion: '¿Eliminar este archivo?', deleteWarning: 'Se perderán el archivo y los cambios sin guardar. No se puede deshacer.', scanningFiles: 'Buscando archivos Markdown',
+    renameFile: 'Renombrar', newDocument: 'Nuevo documento', createFile: 'Crear',
+    noMarkdown: 'Sin archivos Markdown', createFolder: '¿Crear carpeta',
+    folderAccess: "Acceso a carpeta",
+    nativeAccess: "Tras confirmar, pulsa Enter o haz clic en el encabezado de vista previa para solicitar lectura y escritura.",
+    folderScope: "Selecciona la carpeta del mismo nombre para leer, escribir y eliminar archivos. Si falta, selecciona Documentos y confirma su creación.",
+    folderDenied: "Sin permiso de lectura y escritura. Documento conservado.",
+    pickFolder: 'Elegir carpeta', searchPath: 'Buscar ruta relativa', changeFolder: 'Cambiar carpeta',
     filenameTitle: 'Nombre de archivo',
     openTime: 'Abierto: {0}',
     importTime: 'Importado: {0}',
@@ -1072,7 +1120,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagen del portapapeles no compatible. Copia o guarda como PNG/JPG antes de pegar.',
     toastEnterImageUrl: 'Introduce el enlace de la imagen',
     toastSelectImageFirst: 'Selecciona una imagen primero',
-    toastDropUnsupported: 'Solo se admiten archivos .md / .markdown / .txt o imágenes',
+    toastDropUnsupported: 'Solo se admiten archivos .md / .markdown o imágenes',
     promptLinkUrl: 'Introduce la dirección del enlace',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 coincidencia encontrada',
@@ -1107,7 +1155,7 @@ const i18n = {
 <p><b>Enregistrer, importer et exporter</b></p>
 <ul>
   <li>Appuyez sur <code>Ctrl+S</code> pour télécharger Markdown ; la sauvegarde automatique s’exécute toutes les 500 ms. Utilisez <code>Ctrl+F</code> pour rechercher.</li>
-  <li>Cliquez sur ⬆ Importer pour ouvrir un fichier .md / .txt local, ou glissez-déposez un fichier dans la fenêtre.</li>
+  <li>Cliquez sur ⬆ Importer pour ouvrir un fichier .md / .markdown local, ou glissez-déposez un fichier dans la fenêtre.</li>
   <li>Cliquez sur ⬇ Exporter vers Markdown, HTML, Word, PDF (enregistrer en PDF) ou image.</li>
 </ul>
 <p><b>Images et mathématiques</b></p>
@@ -1124,6 +1172,14 @@ const i18n = {
 <p><b>Raccourcis courants</b> : <code>Ctrl+S</code> Télécharger Markdown, <code>Ctrl+Z</code> Annuler, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rétablir, <code>Ctrl+B</code> Gras, <code>Ctrl+I</code> Italique, <code>Ctrl+U</code> Souligné, <code>Ctrl+K</code> Lien, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Rechercher, <code>Ctrl+H</code> Remplacer, <code>Tab</code> insérer une indentation de 4 espaces.</p>
 `,
     welcomeDoc: '# Bienvenue dans l’éditeur Markdown\n\nSaisissez du Markdown à gauche et voyez l’**aperçu en direct** à droite.\n\n## Fonctionnalités\n\n- Sauvegarde automatique dans le stockage local du navigateur\n- Importer / exporter des fichiers `.md`\n- Alt+Shift: column editing\n- Raccourci : Ctrl+S pour télécharger Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Supprimer', deleteQuestion: 'Supprimer ce fichier ?', deleteWarning: 'Le fichier et les modifications non enregistrées seront définitivement perdus.', scanningFiles: 'Recherche de fichiers Markdown',
+    renameFile: 'Renommer', newDocument: 'Nouveau document', createFile: 'Créer',
+    noMarkdown: 'Aucun fichier Markdown', createFolder: 'Créer le dossier',
+    folderAccess: "Accès au dossier",
+    nativeAccess: "Après confirmation, appuyez sur Entrée ou cliquez sur le titre de l’aperçu pour demander l’accès en lecture et écriture.",
+    folderScope: "Choisissez le dossier du même nom pour lire, écrire et supprimer des fichiers. Sinon, choisissez Documents et confirmez sa création.",
+    folderDenied: "Accès refusé. Document conservé.",
+    pickFolder: 'Choisir un dossier', searchPath: 'Rechercher un chemin', changeFolder: 'Changer de dossier',
     filenameTitle: 'Nom du fichier',
     openTime: 'Ouvert : {0}',
     importTime: 'Importé : {0}',
@@ -1254,7 +1310,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Format d’image du presse-papiers non pris en charge. Copiez ou exportez en PNG/JPG avant de coller.',
     toastEnterImageUrl: 'Veuillez saisir le lien de l’image',
     toastSelectImageFirst: 'Veuillez d’abord sélectionner une image',
-    toastDropUnsupported: 'Seuls les fichiers .md / .markdown / .txt ou les images sont pris en charge',
+    toastDropUnsupported: 'Seuls les fichiers .md / .markdown ou les images sont pris en charge',
     promptLinkUrl: 'Veuillez saisir l’adresse du lien',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondance trouvée',
@@ -1289,7 +1345,7 @@ const i18n = {
 <p><b>Speichern, importieren und exportieren</b></p>
 <ul>
   <li>Drücke <code>Ctrl+S</code> zum Markdown-Herunterladen; automatisches Speichern läuft alle 500 ms. Suche mit <code>Ctrl+F</code>.</li>
-  <li>Klicke auf ⬆ Importieren, um eine lokale .md / .txt Datei zu öffnen, oder ziehe eine Datei ins Fenster.</li>
+  <li>Klicke auf ⬆ Importieren, um eine lokale .md / .markdown Datei zu öffnen, oder ziehe eine Datei ins Fenster.</li>
   <li>Klicke auf ⬇ Exportieren nach Markdown, HTML, Word, PDF (als PDF speichern) oder Bild.</li>
 </ul>
 <p><b>Bilder und Mathe</b></p>
@@ -1306,6 +1362,14 @@ const i18n = {
 <p><b>Häufige Tastenkürzel</b>: <code>Ctrl+S</code> Markdown herunterladen, <code>Ctrl+Z</code> Rückgängig, <code>Ctrl+Y / Ctrl+Shift+Z</code> Wiederherstellen, <code>Ctrl+B</code> Fett, <code>Ctrl+I</code> Kursiv, <code>Ctrl+U</code> Unterstrichen, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Bild, <code>Ctrl+F</code> Suchen, <code>Ctrl+H</code> Ersetzen, <code>Tab</code> 4 Leerzeichen Einzug einfügen.</p>
 `,
     welcomeDoc: '# Willkommen im Markdown-Editor\n\nGeben Sie links Markdown ein und sehen Sie rechts die **Live-Vorschau**.\n\n## Funktionen\n\n- Automatisches Speichern im lokalen Browser-Speicher\n- .md-Dateien importieren / exportieren\n- Alt+Shift: column editing\n- Tastenkürzel: Ctrl+S zum Markdown-Herunterladen\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Löschen', deleteQuestion: 'Datei löschen?', deleteWarning: 'Datei und ungespeicherte Änderungen werden unwiderruflich gelöscht.', scanningFiles: 'Markdown-Dateien werden gesucht',
+    renameFile: 'Umbenennen', newDocument: 'Neues Dokument', createFile: 'Erstellen',
+    noMarkdown: 'Keine Markdown-Dateien', createFolder: 'Ordner erstellen',
+    folderAccess: "Ordnerzugriff",
+    nativeAccess: "Nach der Bestätigung Enter drücken oder die Vorschauüberschrift anklicken, um Lese- und Schreibzugriff anzufordern.",
+    folderScope: "Gleichnamigen Ordner zum Lesen, Schreiben und Löschen wählen. Falls er fehlt, Dokumente wählen und Erstellung bestätigen.",
+    folderDenied: "Zugriff verweigert. Dokument bleibt erhalten.",
+    pickFolder: 'Ordner wählen', searchPath: 'Relativen Pfad suchen', changeFolder: 'Ordner wechseln',
     filenameTitle: 'Dateiname',
     openTime: 'Geöffnet: {0}',
     importTime: 'Importiert: {0}',
@@ -1436,7 +1500,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Bildformat aus der Zwischenablage nicht unterstützt. Als PNG/JPG kopieren oder speichern und erneut einfügen.',
     toastEnterImageUrl: 'Bitte Bild-Link eingeben',
     toastSelectImageFirst: 'Bitte zuerst ein Bild auswählen',
-    toastDropUnsupported: 'Nur .md / .markdown / .txt oder Bilddateien werden unterstützt',
+    toastDropUnsupported: 'Nur .md / .markdown oder Bilddateien werden unterstützt',
     promptLinkUrl: 'Bitte Link-Adresse eingeben',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 Treffer gefunden',
@@ -1471,7 +1535,7 @@ const i18n = {
 <p><b>Сохранение, импорт и экспорт</b></p>
 <ul>
   <li>Нажмите <code>Ctrl+S</code> для скачивания Markdown; автосохранение работает каждые 500 мс. Для поиска используйте <code>Ctrl+F</code>.</li>
-  <li>Кликните ⬆ Импорт, чтобы открыть локальный файл .md / .txt, или перетащите файл в окно.</li>
+  <li>Кликните ⬆ Импорт, чтобы открыть локальный файл .md / .markdown, или перетащите файл в окно.</li>
   <li>Кликните ⬇ Экспорт в Markdown, HTML, Word, PDF (сохранить как PDF) или изображение.</li>
 </ul>
 <p><b>Изображения и формулы</b></p>
@@ -1488,6 +1552,14 @@ const i18n = {
 <p><b>Частые горячие клавиши</b>: <code>Ctrl+S</code> Скачать Markdown, <code>Ctrl+Z</code> Отменить, <code>Ctrl+Y / Ctrl+Shift+Z</code> Повторить, <code>Ctrl+B</code> Жирный, <code>Ctrl+I</code> Курсив, <code>Ctrl+U</code> Подчеркнутый, <code>Ctrl+K</code> Ссылка, <code>Ctrl+Shift+K</code> Изображение, <code>Ctrl+F</code> Найти, <code>Ctrl+H</code> Заменить, <code>Tab</code> вставить отступ в 4 пробела.</p>
 `,
     welcomeDoc: '# Добро пожаловать в редактор Markdown\n\nВведите Markdown слева и увидите **предпросмотр в реальном времени** справа.\n\n## Возможности\n\n- Автоматическое сохранение в локальное хранилище браузера\n- Импорт / экспорт файлов `.md`\n- Alt+Shift: column editing\n- Горячая клавиша: Ctrl+S для скачивания Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Удалить', deleteQuestion: 'Удалить файл?', deleteWarning: 'Файл и несохранённые изменения будут удалены безвозвратно.', scanningFiles: 'Поиск файлов Markdown',
+    renameFile: 'Переименовать', newDocument: 'Новый документ', createFile: 'Создать',
+    noMarkdown: 'Нет файлов Markdown', createFolder: 'Создать папку',
+    folderAccess: "Доступ к папке",
+    nativeAccess: "После подтверждения нажмите Enter или заголовок предпросмотра, чтобы запросить доступ для чтения и записи.",
+    folderScope: "Выберите одноимённую папку для чтения, записи и удаления файлов. Если её нет, выберите Документы и подтвердите создание.",
+    folderDenied: "Доступ запрещён. Документ сохранён.",
+    pickFolder: 'Выбрать папку', searchPath: 'Поиск по пути', changeFolder: 'Сменить папку',
     filenameTitle: 'Имя файла',
     openTime: 'Открыто: {0}',
     importTime: 'Импортировано: {0}',
@@ -1618,7 +1690,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Формат изображения из буфера обмена не поддерживается. Скопируйте или сохраните как PNG/JPG перед вставкой.',
     toastEnterImageUrl: 'Введите ссылку на изображение',
     toastSelectImageFirst: 'Сначала выберите изображение',
-    toastDropUnsupported: 'Поддерживаются только .md / .markdown / .txt или изображения',
+    toastDropUnsupported: 'Поддерживаются только .md / .markdown или изображения',
     promptLinkUrl: 'Введите адрес ссылки',
     promptLinkDefault: 'https://',
     statusFoundMatch: 'Найдено 1 совпадение',
@@ -1653,7 +1725,7 @@ const i18n = {
 <p><b>Salvar, importar e exportar</b></p>
 <ul>
   <li>Pressione <code>Ctrl+S</code> para baixar Markdown; o salvamento automático ocorre a cada 500 ms. Use <code>Ctrl+F</code> para localizar.</li>
-  <li>Clique em ⬆ Importar para abrir um arquivo .md / .txt local, ou arraste um arquivo para a janela.</li>
+  <li>Clique em ⬆ Importar para abrir um arquivo .md / .markdown local, ou arraste um arquivo para a janela.</li>
   <li>Clique em ⬇ Exportar para Markdown, HTML, Word, PDF (salvar como PDF) ou imagem.</li>
 </ul>
 <p><b>Imagens e matemática</b></p>
@@ -1670,6 +1742,14 @@ const i18n = {
 <p><b>Atalhos comuns</b>: <code>Ctrl+S</code> Baixar Markdown, <code>Ctrl+Z</code> Desfazer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Refazer, <code>Ctrl+B</code> Negrito, <code>Ctrl+I</code> Itálico, <code>Ctrl+U</code> Sublinhado, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Imagem, <code>Ctrl+F</code> Localizar, <code>Ctrl+H</code> Substituir, <code>Tab</code> inserir recuo de 4 espaços.</p>
 `,
     welcomeDoc: '# Bem-vindo ao Editor Markdown\n\nDigite Markdown à esquerda e veja a **pré-visualização em tempo real** à direita.\n\n## Recursos\n\n- Salvamento automático no armazenamento local do navegador\n- Importar / exportar arquivos `.md`\n- Alt+Shift: column editing\n- Atalho: Ctrl+S para baixar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Excluir', deleteQuestion: 'Excluir este arquivo?', deleteWarning: 'O arquivo e as alterações não salvas serão perdidos. Não é possível desfazer.', scanningFiles: 'Procurando arquivos Markdown',
+    renameFile: 'Renomear', newDocument: 'Novo documento', createFile: 'Criar',
+    noMarkdown: 'Nenhum arquivo Markdown', createFolder: 'Criar pasta',
+    folderAccess: "Acesso à pasta",
+    nativeAccess: "Após confirmar, pressione Enter ou clique no título da prévia para solicitar acesso de leitura e gravação.",
+    folderScope: "Selecione a pasta com o mesmo nome para ler, gravar e excluir arquivos. Se faltar, selecione Documentos e confirme a criação.",
+    folderDenied: "Acesso negado. Documento preservado.",
+    pickFolder: 'Escolher pasta', searchPath: 'Pesquisar caminho', changeFolder: 'Alterar pasta',
     filenameTitle: 'Nome do arquivo',
     openTime: 'Aberto: {0}',
     importTime: 'Importado: {0}',
@@ -1800,7 +1880,7 @@ const i18n = {
     toastPasteImageUnsupported: 'Formato de imagem da área de transferência não suportado. Copie ou salve como PNG/JPG antes de colar.',
     toastEnterImageUrl: 'Insira o link da imagem',
     toastSelectImageFirst: 'Selecione uma imagem primeiro',
-    toastDropUnsupported: 'Somente arquivos .md / .markdown / .txt ou imagens são suportados',
+    toastDropUnsupported: 'Somente arquivos .md / .markdown ou imagens são suportados',
     promptLinkUrl: 'Insira o endereço do link',
     promptLinkDefault: 'https://',
     statusFoundMatch: '1 correspondência encontrada',
