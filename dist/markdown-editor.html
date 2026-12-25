@@ -1198,24 +1198,14 @@
     #files-menu input, #files-menu button { display:block; width:100%; padding:0 9px; height:32px; text-align:left; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #files-menu input { background:var(--surface); border:1px solid var(--border); color:inherit; }
     #files-menu button:is(:hover,:focus,[aria-current=true]) { color:var(--accent); background:var(--surface); }
-    #access-dialog { margin:auto; width:min(430px,92vw); padding:22px; }
-    #access-dialog strong { font-size:17px; }
-    #access-path { display:block; color:var(--accent); overflow-wrap:anywhere; margin-top:12px; }
-    #access-path:empty, #access-dialog button[hidden] { display:none; }
-    #access-note { font-size:13px; line-height:1.65; margin:10px 0; color:var(--text-secondary); }
-    #known-folders { max-height:35vh; overflow:auto; }
-    #known-folders button { display:block; width:100%; text-align:left; margin:4px 0; overflow-wrap:anywhere; }
-    #known-folders button:hover { border-color:var(--accent); }
-    #access-dialog #access-allow { background:var(--accent); color:white; }
-    #access-dialog footer { flex-wrap:wrap; }
-    #access-dialog, #file-actions, #delete-dialog, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
+    #file-actions, #delete-dialog, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
     #file-actions { position:fixed; z-index:10000; padding:4px; font-size:13px; }
     #file-actions button { display:block; width:100%; border:0; background:none; padding:7px 14px; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:5px; }
     #file-actions #delete-file { color:var(--danger); }
     #file-actions button:hover, #file-actions button:focus-visible { background:var(--surface); }
     #rename-file:hover { color:var(--accent); background:var(--surface); }
     #delete-dialog, #name-dialog { margin:auto; width:min(360px,92vw); padding:20px; }
-    #access-dialog::backdrop, #delete-dialog::backdrop, #name-dialog::backdrop { background:#0004; }
+    #delete-dialog::backdrop, #name-dialog::backdrop { background:#0004; }
     #delete-path { display:block; overflow-wrap:anywhere; margin:12px 0; font-size:14px; }
     #delete-dialog #delete-confirm { background:#be3030; color:white; }
     #name-extension { flex:none; white-space:nowrap; }
@@ -1225,8 +1215,8 @@
     .stem-box { flex:1; min-width:0; overflow:clip; }
     #name-stem { display:block; width:100%; transform-origin:left center; background:none; color:inherit; font:inherit; outline:none; border:0; }
     #name-extension, #name-message { color:var(--text-secondary); font-size:13px; overflow-wrap:anywhere; }
-    #access-dialog footer, #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
-    #access-dialog button, #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
+    #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
+    #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
     #name-dialog button[type=submit] { background:var(--accent); color:white; }
     #files-menu button[hidden] { display:none; }
     #files-menu button:disabled { color:var(--text-secondary); cursor:default; background:none; }
@@ -5996,17 +5986,6 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     <div id="file-list"></div>
     <button id="choose-folder" data-i18n="changeFolder">更换文件夹</button>
   </div>
-  <dialog id="access-dialog" aria-labelledby="access-title" aria-describedby="access-note">
-    <strong id="access-title"></strong>
-    <bdi id="access-path"></bdi>
-    <p id="access-note"></p>
-    <div id="known-folders"></div>
-    <footer>
-      <button id="access-cancel" data-i18n="cancel">取消</button>
-      <button id="access-browse" data-i18n="pickFolder">选择文件夹</button>
-      <button id="access-allow"></button>
-    </footer>
-  </dialog>
   <div id="file-actions" hidden>
     <button id="rename-file" data-i18n="renameFile">重命名</button>
     <button id="delete-file" data-i18n="deleteFile">删除</button>
@@ -6065,10 +6044,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: '重命名', newDocument: '新建文档', createFile: '创建',
     noMarkdown: '未找到 Markdown 文件', createFolder: '是否新建文件夹',
     folderAccess: "文件夹访问权限",
-    allowFolder: "允许访问",
-    restoreFolder: "恢复访问",
+    nativeAccess: "确定后，请按 Enter 或点击预览栏的文件名，向浏览器申请读写权限。",
     folderScope: "请选择同名文件夹并允许读取、创建、修改、重命名和删除文件。若目录不存在，可选择“文档”作为父目录，确认后创建。",
-    chooseKnown: "选择已访问的文件夹，或授权其他文件夹。",
     folderDenied: "未获得读写权限，已保留当前文档。",
     pickFolder: '选择文件夹', searchPath: '搜索相对路径', changeFolder: '更换文件夹',
     filenameTitle: '文件名',
@@ -6257,10 +6234,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: '重新命名', newDocument: '新增文件', createFile: '建立',
     noMarkdown: '未找到 Markdown 檔案', createFolder: '是否建立資料夾',
     folderAccess: "資料夾存取權限",
-    allowFolder: "允許存取",
-    restoreFolder: "恢復存取",
+    nativeAccess: "確定後，請按 Enter 或點擊預覽列的檔名，向瀏覽器申請讀寫權限。",
     folderScope: "請選擇同名資料夾並允許讀取、建立、修改、重新命名與刪除。若不存在，可選擇文件目錄後確認建立。",
-    chooseKnown: "選擇已使用的資料夾，或授權其他資料夾。",
     folderDenied: "未取得讀寫權限，已保留原文。",
     pickFolder: '選擇資料夾', searchPath: '搜尋相對路徑', changeFolder: '更換資料夾',
     filenameTitle: '檔案名稱',
@@ -6449,10 +6424,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Rename', newDocument: 'New document', createFile: 'Create',
     noMarkdown: 'No Markdown files found', createFolder: 'Create folder',
     folderAccess: "Folder access",
-    allowFolder: "Allow access",
-    restoreFolder: "Restore access",
+    nativeAccess: "After confirming, press Enter or click the preview header to request read/write access from the browser.",
     folderScope: "Select the matching folder to read, create, edit, rename and delete files. If missing, select Documents and confirm creation.",
-    chooseKnown: "Choose a previous folder or grant access to another folder.",
     folderDenied: "Read/write access denied. Your document is unchanged.",
     pickFolder: 'Choose folder', searchPath: 'Search relative paths', changeFolder: 'Change folder',
     filenameTitle: 'Filename',
@@ -6641,10 +6614,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: '名前を変更', newDocument: '新規文書', createFile: '作成',
     noMarkdown: 'Markdown ファイルがありません', createFolder: 'フォルダーを作成しますか',
     folderAccess: "フォルダーの権限",
-    allowFolder: "許可",
-    restoreFolder: "再許可",
+    nativeAccess: "確認後に Enter キーを押すか、プレビューの見出しをクリックして読み書きの権限を要求してください。",
     folderScope: "同名のフォルダーの読み書き・削除を許可してください。存在しない場合は書類を選択して作成を確認します。",
-    chooseKnown: "以前のフォルダーまたは別のフォルダーを選択します。",
     folderDenied: "読み書きできません。元の文書は保持されます。",
     pickFolder: 'フォルダーを選択', searchPath: '相対パスを検索', changeFolder: 'フォルダーを変更',
     filenameTitle: 'ファイル名',
@@ -6833,10 +6804,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: '이름 바꾸기', newDocument: '새 문서', createFile: '만들기',
     noMarkdown: 'Markdown 파일 없음', createFolder: '폴더를 만들까요',
     folderAccess: "폴더 권한",
-    allowFolder: "허용",
-    restoreFolder: "다시 허용",
+    nativeAccess: "확인 후 Enter 키를 누르거나 미리보기 제목을 클릭하여 읽기 및 쓰기 권한을 요청하세요.",
     folderScope: "같은 이름의 폴더에 읽기, 쓰기 및 삭제 권한을 허용하세요. 없으면 문서를 선택하고 생성을 확인하세요.",
-    chooseKnown: "기존 폴더 또는 다른 폴더를 선택하세요.",
     folderDenied: "읽기 및 쓰기 권한이 없습니다. 문서를 유지합니다.",
     pickFolder: '폴더 선택', searchPath: '상대 경로 검색', changeFolder: '폴더 변경',
     filenameTitle: '파일 이름',
@@ -7025,10 +6994,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Renombrar', newDocument: 'Nuevo documento', createFile: 'Crear',
     noMarkdown: 'Sin archivos Markdown', createFolder: '¿Crear carpeta',
     folderAccess: "Acceso a carpeta",
-    allowFolder: "Permitir",
-    restoreFolder: "Restaurar acceso",
+    nativeAccess: "Tras confirmar, pulsa Enter o haz clic en el encabezado de vista previa para solicitar lectura y escritura.",
     folderScope: "Selecciona la carpeta del mismo nombre para leer, escribir y eliminar archivos. Si falta, selecciona Documentos y confirma su creación.",
-    chooseKnown: "Elige una carpeta anterior u otra carpeta.",
     folderDenied: "Sin permiso de lectura y escritura. Documento conservado.",
     pickFolder: 'Elegir carpeta', searchPath: 'Buscar ruta relativa', changeFolder: 'Cambiar carpeta',
     filenameTitle: 'Nombre de archivo',
@@ -7217,10 +7184,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Renommer', newDocument: 'Nouveau document', createFile: 'Créer',
     noMarkdown: 'Aucun fichier Markdown', createFolder: 'Créer le dossier',
     folderAccess: "Accès au dossier",
-    allowFolder: "Autoriser",
-    restoreFolder: "Rétablir",
+    nativeAccess: "Après confirmation, appuyez sur Entrée ou cliquez sur le titre de l’aperçu pour demander l’accès en lecture et écriture.",
     folderScope: "Choisissez le dossier du même nom pour lire, écrire et supprimer des fichiers. Sinon, choisissez Documents et confirmez sa création.",
-    chooseKnown: "Choisissez un dossier précédent ou un autre dossier.",
     folderDenied: "Accès refusé. Document conservé.",
     pickFolder: 'Choisir un dossier', searchPath: 'Rechercher un chemin', changeFolder: 'Changer de dossier',
     filenameTitle: 'Nom du fichier',
@@ -7409,10 +7374,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Umbenennen', newDocument: 'Neues Dokument', createFile: 'Erstellen',
     noMarkdown: 'Keine Markdown-Dateien', createFolder: 'Ordner erstellen',
     folderAccess: "Ordnerzugriff",
-    allowFolder: "Erlauben",
-    restoreFolder: "Erneut erlauben",
+    nativeAccess: "Nach der Bestätigung Enter drücken oder die Vorschauüberschrift anklicken, um Lese- und Schreibzugriff anzufordern.",
     folderScope: "Gleichnamigen Ordner zum Lesen, Schreiben und Löschen wählen. Falls er fehlt, Dokumente wählen und Erstellung bestätigen.",
-    chooseKnown: "Bisherigen oder anderen Ordner wählen.",
     folderDenied: "Zugriff verweigert. Dokument bleibt erhalten.",
     pickFolder: 'Ordner wählen', searchPath: 'Relativen Pfad suchen', changeFolder: 'Ordner wechseln',
     filenameTitle: 'Dateiname',
@@ -7601,10 +7564,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Переименовать', newDocument: 'Новый документ', createFile: 'Создать',
     noMarkdown: 'Нет файлов Markdown', createFolder: 'Создать папку',
     folderAccess: "Доступ к папке",
-    allowFolder: "Разрешить",
-    restoreFolder: "Восстановить",
+    nativeAccess: "После подтверждения нажмите Enter или заголовок предпросмотра, чтобы запросить доступ для чтения и записи.",
     folderScope: "Выберите одноимённую папку для чтения, записи и удаления файлов. Если её нет, выберите Документы и подтвердите создание.",
-    chooseKnown: "Выберите прежнюю или другую папку.",
     folderDenied: "Доступ запрещён. Документ сохранён.",
     pickFolder: 'Выбрать папку', searchPath: 'Поиск по пути', changeFolder: 'Сменить папку',
     filenameTitle: 'Имя файла',
@@ -7793,10 +7754,8 @@ Expecting `+Ze.join(", ")+", got '"+(this.terminals_[Pe]||Pe)+"'":At="Parse erro
     renameFile: 'Renomear', newDocument: 'Novo documento', createFile: 'Criar',
     noMarkdown: 'Nenhum arquivo Markdown', createFolder: 'Criar pasta',
     folderAccess: "Acesso à pasta",
-    allowFolder: "Permitir",
-    restoreFolder: "Restaurar acesso",
+    nativeAccess: "Após confirmar, pressione Enter ou clique no título da prévia para solicitar acesso de leitura e gravação.",
     folderScope: "Selecione a pasta com o mesmo nome para ler, gravar e excluir arquivos. Se faltar, selecione Documentos e confirme a criação.",
-    chooseKnown: "Escolha uma pasta anterior ou outra pasta.",
     folderDenied: "Acesso negado. Documento preservado.",
     pickFolder: 'Escolher pasta', searchPath: 'Pesquisar caminho', changeFolder: 'Alterar pasta',
     filenameTitle: 'Nome do arquivo',
@@ -8433,13 +8392,13 @@ function createFolderEditor() {
       if (target) {
         const granted = await target.queryPermission(access)==='granted';
         if (baseline!==documentEditRevision || pending) return;
-        if (!granted) return showAccess(target);
+        if (!granted) return promptAccess(target);
         await run(async()=>{
           if (root && await root.isSameEntry(target)) await reconnect(root);
           else await connect(target,true);
         });
       }
-      if (defaultPath && !defaultDir && !draft?.dirty && !dialog.open) showAccess();
+      if (defaultPath && !defaultDir && !root && !dialog.open) promptAccess();
     } catch (e) { showToast(e.message); }
   }
   function detach() {
@@ -8452,37 +8411,27 @@ function createFolderEditor() {
     positions.clear();
     refreshTitle();
   }
-  const accessDialog = byId('access-dialog');
-  const allow = byId('access-allow'), recent = byId('known-folders');
-  function showAccess(resume=null) {
-    hide();
-    byId('access-title').textContent = t(resume || (defaultPath && !defaultDir) ? 'folderAccess' : 'changeFolder');
-    byId('access-path').textContent = resume ? (resume===defaultDir ? defaultPath : resume.name)
-      : defaultDir ? '' : defaultPath;
-    byId('access-note').textContent = t(defaultPath && !defaultDir && !resume ? 'folderScope' : 'chooseKnown');
-    allow.hidden = !resume && (!defaultPath || !!defaultDir);
-    allow.textContent = t(resume ? 'restoreFolder' : 'allowFolder');
-    allow.onclick = ()=>resume ? reuse(resume,resume===defaultDir) : pick(true);
-    recent.replaceChildren();
-    for (const row of known) {
-      const button = document.createElement('button');
-      const name = row.preferred ? defaultPath : row.handle.name || '/';
-      const duplicate = known.some(other=>other!==row && other.handle.name===row.handle.name);
-      button.textContent = name + (duplicate ? ' · #'+row.id : '');
-      button.onclick = ()=>reuse(row.handle,row.preferred);
-      recent.append(button);
-    }
-    if (!accessDialog.open) accessDialog.showModal();
-    (allow.hidden ? byId('access-browse') : allow).focus();
+  // A browser confirm is only an introduction. Clicking OK does not normally
+  // give the document transient activation for a file-system permission prompt.
+  let nextAccess = null;
+  function promptAccess(dir=null) {
+    if (!dir && !window.showDirectoryPicker) return;
+    const path = dir && dir!==defaultDir ? dir.name : defaultPath;
+    const text = [t('folderAccess'),path,dir ? '' : t('folderScope'),t('nativeAccess')];
+    if (!window.confirm(text.filter(Boolean).join('\n\n'))) return;
+    nextAccess = dir ? ()=>reuse(dir,dir===defaultDir) : ()=>pick(true);
+    toggle.focus({preventScroll:true});
+    if (navigator.userActivation?.isActive) return beginAccess();
   }
-  byId('access-cancel').onclick = ()=>accessDialog.close();
-  byId('access-browse').onclick = ()=>pick(false);
-
+  function beginAccess() {
+    const action = nextAccess;
+    nextAccess = null;
+    return action();
+  }
   function reuse(dir,preferred) {
-    accessDialog.close();
-    // Start the permission check inside the click, before any scan or save.
-    const permission = dir.queryPermission(access).then(state=>
-      state==='granted' ? state : dir.requestPermission(access));
+    // With an existing handle requestPermission opens the native prompt
+    // only if required. Invoke it synchronously in the trusted button click.
+    const permission = dir.requestPermission(access);
     return run(async()=>{
       if (await permission!=='granted') error(t('folderDenied'));
       if (root && await root.isSameEntry(dir)) {
@@ -8493,7 +8442,6 @@ function createFolderEditor() {
   }
   function pick(asDefault=false) {
     hide();
-    accessDialog.close();
     if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
     const selection = window.showDirectoryPicker(asDefault
       ? {...access,startIn:'documents',id:'markdown-documents'} : access);
@@ -8503,7 +8451,8 @@ function createFolderEditor() {
         path=>window.confirm(t('createFolder')+' '+path+'？')) : selected;
       if (!dir) return;
       if (await dir.queryPermission(access)!=='granted') error(t('folderDenied'));
-      await connect(dir,asDefault);
+      if (disconnected && root && await root.isSameEntry(dir)) await reconnect(dir);
+      else await connect(dir,asDefault);
     });
   }
   const renameAction = byId('rename-file'), dialog = byId('name-dialog');
@@ -8795,11 +8744,11 @@ function createFolderEditor() {
   }
   toggle.onclick = () => {
     if (!menu.hidden) return hide();
-    if (!root) return defaultPath ? showMenu() : pick();
-    if (disconnected && !files.size) return showAccess(root);
+    if (nextAccess) return beginAccess();
+    if (!root && !defaultPath) return pick();
     showMenu();
   };
-  byId('choose-folder').onclick = ()=>showAccess(disconnected ? root : null);
+  byId('choose-folder').onclick = ()=>pick(false);
   filter.oninput = search;
   list.onscroll = ()=>{actions.hidden=true;draw();};
   menu.onkeydown = e => {
