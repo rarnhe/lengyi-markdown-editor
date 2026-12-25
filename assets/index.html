@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Markdown编辑器</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%2316a34a%22%20d%3D%22M2%2029V3h7l7%2013%207-13h7v26h-6V13l-6%2011h-4L8%2013v16Z%22%2F%3E%3C%2Fsvg%3E">
   <style>
     :root {
       /* 色彩系统：低饱和靛蓝紫 + 中性灰 */
@@ -1183,24 +1184,34 @@
     }
     .preview-title-group { max-width:100%; }
     #folder-toggle, #files-menu button { font:inherit; color:inherit; border:none; background:transparent; cursor:pointer; }
-    #folder-toggle { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:4px 9px; font-weight:600; }
+    #folder-toggle { display:flex; align-items:center; min-width:0; gap:6px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:4px 9px; font-weight:600; }
     #folder-toggle svg { display:block; }
+    #folder-toggle span { overflow:hidden; text-overflow:ellipsis; }
+    #folder-toggle.has-folder::after { content:'▾'; flex:none; }
+    #folder-toggle[aria-busy="true"]::after { content:'↻'; display:block; flex:none; font:17px/1 sans-serif; color:var(--accent); animation:folder-spin .85s linear infinite; }
+    @keyframes folder-spin { to { transform:rotate(360deg); } }
     #files-menu { position:fixed; z-index:9999; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 30px #0002; padding:7px; font-size:13px; }
     #files-menu input, #files-menu button { display:block; width:100%; padding:0 9px; height:32px; text-align:left; border-radius:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #files-menu input { background:var(--surface); border:1px solid var(--border); color:inherit; }
     #files-menu button:is(:hover,:focus,[aria-current=true]) { color:var(--accent); background:var(--surface); }
-    #rename-file, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
-    #rename-file { position:fixed; z-index:10000; padding:7px 15px; cursor:pointer; font-size:13px; }
+    #file-actions, #delete-dialog, #name-dialog { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 30px #0002; font:inherit; }
+    #file-actions { position:fixed; z-index:10000; padding:4px; font-size:13px; }
+    #file-actions button { display:block; width:100%; border:0; background:none; padding:7px 14px; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:5px; }
+    #file-actions #delete-file { color:var(--danger); }
+    #file-actions button:hover, #file-actions button:focus-visible { background:var(--surface); }
     #rename-file:hover { color:var(--accent); background:var(--surface); }
-    #name-dialog { margin:auto; width:min(360px,92vw); padding:20px; }
-    #name-dialog::backdrop { background:#0004; }
+    #delete-dialog, #name-dialog { margin:auto; width:min(360px,92vw); padding:20px; }
+    #delete-dialog::backdrop, #name-dialog::backdrop { background:#0004; }
+    #delete-path { display:block; overflow-wrap:anywhere; margin:12px 0; font-size:14px; }
+    #delete-dialog #delete-confirm { background:#be3030; color:white; }
+    #name-extension { flex:none; white-space:nowrap; }
     #name-dialog label { display:block; font-size:16px; font-weight:600; }
     #name-dialog .name-row { display:flex; align-items:center; gap:4px; margin:14px 0 6px; padding:9px; border:1px solid var(--border); border-radius:6px; background:var(--surface); }
     #name-dialog .name-row:focus-within { border-color:var(--accent); }
     #name-stem { background:none; color:inherit; font:inherit; flex:1; min-width:0; outline:none; border:0; }
     #name-extension, #name-message { color:var(--text-secondary); font-size:13px; overflow-wrap:anywhere; }
-    #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
-    #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
+    #delete-dialog footer, #name-dialog footer { margin-top:16px; display:flex; justify-content:flex-end; gap:8px; }
+    #delete-dialog button, #name-dialog button { cursor:pointer; padding:7px 14px; border-radius:6px; background:var(--surface); border:1px solid var(--border); color:inherit; }
     #name-dialog button[type=submit] { background:var(--accent); color:white; }
     #file-list { overflow:auto; max-height: min(45vh,320px); }
   </style>
@@ -1597,7 +1608,17 @@
     <div id="file-list"></div>
     <button id="choose-folder" data-i18n="changeFolder">更换文件夹…</button>
   </div>
-  <button id="rename-file" hidden data-i18n="renameFile">重命名</button>
+  <div id="file-actions" hidden>
+    <button id="rename-file" data-i18n="renameFile">重命名</button>
+    <button id="delete-file" data-i18n="deleteFile">删除</button>
+  </div>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-path delete-warning">
+    <strong id="delete-title" data-i18n="deleteQuestion">确认删除此文件？</strong>
+    <bdi id="delete-path"></bdi>
+    <small id="delete-warning" data-i18n="deleteWarning">文件及未保存的修改将被删除，无法撤销。</small>
+    <footer><button id="delete-cancel" autofocus data-i18n="cancel">取消</button>
+    <button id="delete-confirm" data-i18n="deleteFile">删除</button></footer>
+  </dialog>
   <dialog id="name-dialog" aria-labelledby="name-label">
     <form id="name-form">
       <label id="name-label" for="name-stem"></label>

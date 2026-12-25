@@ -73,8 +73,13 @@ function createFolderEditor() {
   }
   function refreshTitle() {
     syncDocumentTitle();
+    toggle.classList.toggle('has-folder',!!root);
     if (!root) toggle.innerHTML = folderIcon;
-    else toggle.textContent = (disconnected ? '↻ ' : '') + (current?.path || root.name) + ' ▾';
+    else {
+      const label = document.createElement('span');
+      label.textContent = (disconnected ? '↻ ' : '') + (current?.path || root.name);
+      toggle.replaceChildren(label);
+    }
     toggle.title = disconnected ? '恢复文件夹授权' : current?.path || root?.name || '选择 Markdown 文件夹';
   }
   function run(action) {
@@ -315,8 +320,18 @@ function createFolderEditor() {
         else if (/\.(md|markdown)$/i.test(path)) found.set(path,{parent,handle,path});
       }
     }
-    await visit(dir,'');
-    return found;
+    const previousTitle = toggle.title;
+    toggle.disabled = true;
+    toggle.title = t('scanningFiles');
+    toggle.setAttribute('aria-busy','true');
+    try {
+      await visit(dir,'');
+      return found;
+    } finally {
+      toggle.removeAttribute('aria-busy');
+      toggle.disabled = false;
+      toggle.title = previousTitle;
+    }
   }
   function install(dir,found) {
     ++generation;
@@ -397,6 +412,26 @@ function createFolderEditor() {
   const stem = byId('name-stem'), extension = byId('name-extension');
   const message = byId('name-message'), submit = byId('name-submit');
   let targetPath = null, previousSelection, submitting = false;
+  function fitName() {
+    if (!dialog.open) return;
+    dialog.style.width = '';
+    stem.style.fontSize = '';
+    if (!targetPath) return;
+    const ctx = document.createElement('canvas').getContext('2d');
+    const style = getComputedStyle(stem);
+    const size = parseFloat(style.fontSize);
+    ctx.font = style.font || size+'px '+style.fontFamily;
+    const textWidth = Math.ceil(ctx.measureText(stem.value).width) + 8;
+    // Measure the actual dialog chrome, including the immutable suffix.
+    const chrome = dialog.offsetWidth - stem.clientWidth;
+    dialog.style.width = Math.min(innerWidth-24,Math.max(260,chrome+textWidth))+'px';
+    if (textWidth > stem.clientWidth) {
+      stem.style.fontSize = Math.max(10,Math.floor(size*(stem.clientWidth-4)/textWidth))+'px';
+    }
+    stem.scrollLeft = 0;
+  }
+  stem.addEventListener('input',fitName);
+  window.addEventListener('resize',fitName);
   function askName(path = null) {
     if (pending || dialog.open) return;
     const entry = path && files.get(path);
@@ -415,6 +450,7 @@ function createFolderEditor() {
       message.textContent = '创建前将先保存当前文档。取消保存可返回原文。';
     }
     dialog.showModal();
+    fitName();
     stem.select();
   }
   function dismiss() {
@@ -488,17 +524,70 @@ function createFolderEditor() {
       }
     });
   };
+  const actions = byId('file-actions'), deleteAction = byId('delete-file');
+  const removal = byId('delete-dialog'), confirmDelete = byId('delete-confirm');
+  async function removeFile(entry) {
+    const {path,parent,handle} = entry;
+    const editing = current?.path === path;
+    const paths = sorted(), index = paths.indexOf(path);
+    if (index < 0) error('文件已不在列表中');
+    const neighbor = paths[index+1] || paths[index-1];
+    await assertUnchanged(entry);
+    await parent.removeEntry(handle.name);
+    ++generation;
+    files.delete(path);
+    cache.delete(path);
+    positions.delete(path);
+    if (!editing) return;
+
+    // Detach the removed handle before doing any more asynchronous work.
+    display(null,{text:'',images:new Map()},t('filenameDefault'));
+    await backup();
+    if (neighbor) await open(neighbor);
+    else editor.focus();
+  }
+  function askDelete(path) {
+    const entry = current?.path === path ? current : files.get(path);
+    if (pending || !entry?.handle) return;
+    hide();
+    byId('delete-path').textContent = path;
+    confirmDelete.disabled = true;
+    removal.showModal();
+    const snapshot = {...entry};
+    confirmDelete.onclick = ()=>{
+      confirmDelete.disabled = true;
+      removal.close();
+      void run(()=>removeFile(snapshot));
+    };
+    // Check a non-active file against its state at the time of the prompt.
+    const token = confirmDelete.onclick;
+    entry.handle.getFile().then(file=>{
+      if (!removal.open || token !== confirmDelete.onclick) return;
+      if (entry !== current) snapshot.version = stamp(file);
+      confirmDelete.disabled = false;
+    }).catch(e=>{
+      if (!removal.open || token !== confirmDelete.onclick) return;
+      removal.close();
+      showToast(e.message);
+    });
+  }
+  byId('delete-cancel').onclick = ()=>removal.close();
   function contextMenu(e,path) {
     e.preventDefault();
     if (pending) return;
-    renameAction.hidden = false;
-    renameAction.style.left = Math.max(4,Math.min(e.clientX,innerWidth-renameAction.offsetWidth-6))+'px';
-    renameAction.style.top = Math.max(4,Math.min(e.clientY,innerHeight-renameAction.offsetHeight-6))+'px';
+    actions.hidden = false;
+    actions.style.left = Math.max(4,Math.min(e.clientX,innerWidth-actions.offsetWidth-6))+'px';
+    actions.style.top = Math.max(4,Math.min(e.clientY,innerHeight-actions.offsetHeight-6))+'px';
     renameAction.onclick = ()=>askName(path);
+    deleteAction.onclick = ()=>askDelete(path);
     renameAction.focus({preventScroll:true});
   }
-  renameAction.onkeydown = e=>{
-    if (e.key === 'Escape') { renameAction.hidden=true; filter.focus(); }
+  actions.onkeydown = e=>{
+    if (e.key === 'Escape') { actions.hidden=true; filter.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      (e.target===renameAction ? deleteAction : renameAction).focus();
+    }
   };
 
   // Preserve selection and text before a native deletion, including cut and
@@ -526,7 +615,7 @@ function createFolderEditor() {
   },true);
 
   function hide() {
-    renameAction.hidden = true;
+    actions.hidden = true;
     menu.hidden = true;
     toggle.setAttribute('aria-expanded','false');
   }
@@ -589,7 +678,7 @@ function createFolderEditor() {
   };
   byId('choose-folder').onclick = () => { hide(); pick(); };
   filter.oninput = search;
-  list.onscroll = ()=>{renameAction.hidden=true;draw();};
+  list.onscroll = ()=>{actions.hidden=true;draw();};
   menu.onkeydown = e => {
     if (e.isComposing) return;
     if (e.key === 'Escape') { hide(); toggle.focus(); }
@@ -603,8 +692,8 @@ function createFolderEditor() {
     }
   };
   document.addEventListener('pointerdown',e=>{
-    if (renameAction.contains(e.target)) return;
-    renameAction.hidden = true;
+    if (actions.contains(e.target)) return;
+    actions.hidden = true;
     if (!menu.contains(e.target) && !toggle.contains(e.target)) hide();
   });
   window.addEventListener('resize',hide);

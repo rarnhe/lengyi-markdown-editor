@@ -135,6 +135,10 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       }
     }
     async function visualCheck() {
+      const icon=new Image();
+      icon.src=document.querySelector('link[rel=icon]').href;
+      await icon.decode();
+      if(!decodeURIComponent(icon.src).includes('#16a34a')) throw Error('Missing green M');
       const png = width=>{
         const c=document.createElement('canvas');
         c.width=width; c.height=40;
@@ -216,6 +220,10 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await put(sub,'a.md','beta\n'+image);
       await put(sub,'c.md','gamma');
       await put(sub,'ignored.txt','skip');
+      const longName = 'Markdown技术报告'.repeat(5)+'.markdown';
+      await put(sub,longName,'long');
+      await put(root,'z.md','outer');
+      await put(sub,'z.md','inner');
       window.showDirectoryPicker = async()=>root;
       const click = id=>document.getElementById(id).click();
       const wait = async()=>{
@@ -236,6 +244,60 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       click('folder-toggle');
       await wait();
       const byId = id=>document.getElementById(id);
+      const toggle = byId('folder-toggle');
+      const arrow = ()=>getComputedStyle(toggle,'::after');
+      const originalArrow = arrow().content;
+      let busy = false;
+      window.showDirectoryPicker = async()=>({
+        async *values(){
+          busy = toggle.getAttribute('aria-busy')==='true' && arrow().animationName==='folder-spin';
+          await new Promise(r=>setTimeout(r,30));
+          throw Error('simulated inaccessible directory');
+        }
+      });
+      click('folder-toggle');
+      click('choose-folder');
+      await wait();
+      if(!busy || toggle.disabled || arrow().content!==originalArrow || arrow().animationName!=='none')
+        throw Error('Scan state did not recover');
+      window.showDirectoryPicker = async()=>root;
+      const context = path=>{
+        click('folder-toggle');
+        const item = [...byId('file-list').querySelectorAll('button')].find(b=>b.title===path);
+        if (!item) throw Error('Missing item '+path);
+        item.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}));
+        const renameBox = byId('rename-file').getBoundingClientRect();
+        if(!renameBox.width || byId('delete-file').getBoundingClientRect().top<renameBox.bottom)
+          throw Error('Invalid context menu layout');
+      };
+      const widthFor = path=>{
+        context(path);
+        click('rename-file');
+        const field=byId('name-stem'), width=byId('name-dialog').offsetWidth;
+        if(field.scrollWidth>field.clientWidth+1 || width>innerWidth || field.value!==path.split('/').pop().split('.')[0])
+          throw Error('Clipped name: '+[field.scrollWidth,field.clientWidth,width]);
+        click('name-cancel');
+        return width;
+      };
+      if(widthFor('sub/'+longName)<=widthFor('sub/c.md')) throw Error('Fixed rename width');
+      const remove = async (path,confirm)=>{
+        context(path);
+        click('delete-file');
+        if(!byId('delete-dialog').open || byId('delete-path').textContent!==path) throw Error('Missing confirmation');
+        for(let i=0;i<100 && byId('delete-confirm').disabled;i++) await new Promise(r=>setTimeout(r,10));
+        click(confirm?'delete-confirm':'delete-cancel');
+        await wait();
+        if(byId('delete-dialog').open) throw Error('Confirmation did not close');
+      };
+      const missing = async(dir,name)=>{
+        try {await dir.getFileHandle(name);} catch(e){if(e.name==='NotFoundError')return;}
+        throw Error('Not removed '+name);
+      };
+      await remove('sub/z.md',false);
+      if(await read(sub,'z.md')!=='inner') throw Error('Cancelled delete');
+      await remove('sub/z.md',true);
+      await missing(sub,'z.md');
+      if(await read(root,'z.md')!=='outer'||editor.value!=='alpha') throw Error('Wrong file affected');
       const submitName = async name=>{
         byId('name-stem').value=name;
         click('name-submit');
@@ -282,6 +344,9 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       if(committedFilename!=='blank.md'||editor.value||await read(sub,'blank.md')!==''||historyStack.length!==1)
         throw Error('New document failed: '+byId('name-message').textContent);
       if(await read(sub,'renamed.md')!==originalText) throw Error('Original lost');
+      await remove('sub/blank.md',true);
+      await missing(sub,'blank.md');
+      if(committedFilename==='blank.md'||!editor.value) throw Error('Deleted file still active');
       await select('sub/renamed.md');
       edit('draft');
       await folderEditor.backup();
@@ -311,6 +376,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     }
     assert.equal(await evaluate('committedFilename'),'renamed.md');
     assert.equal(await evaluate("getMarkdown().endsWith('?pendingdraft') && getMarkdown().includes('A'.repeat(200000))"),true);
+    console.log('Favicon decode, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {
     for(const {timer} of pending.values()) clearTimeout(timer);

@@ -32,6 +32,7 @@ const i18n = {
 <p><b>常用快捷键</b>：<code>Ctrl+S</code> 下载 Markdown，<code>Ctrl+Z</code> 撤销，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 加粗，<code>Ctrl+I</code> 斜体，<code>Ctrl+U</code> 下划线，<code>Ctrl+K</code> 链接，<code>Ctrl+Shift+K</code> 图片，<code>Ctrl+F</code> 查找，<code>Ctrl+H</code> 替换，<code>Tab</code> 插入 4 空格缩进。</p>
 `,
     welcomeDoc: '# 欢迎使用 Markdown 编辑器\n\n在左侧输入 Markdown，右侧即可**实时预览**。\n\n## 功能\n\n- 自动保存到浏览器本地\n- 支持导入 / 导出 `.md` 文件\n- Alt+Shift: column editing\n- 快捷键：Ctrl+S 下载 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '删除', deleteQuestion: '确认删除此文件？', deleteWarning: '文件及未保存的修改将被删除，无法撤销。', scanningFiles: '正在搜索 Markdown 文件',
     renameFile: '重命名', newDocument: '新建文档', createFile: '创建',
     pickFolder: '选择文件夹', searchPath: '搜索相对路径', changeFolder: '更换文件夹…',
     filenameTitle: '文件名',
@@ -216,6 +217,7 @@ const i18n = {
 <p><b>常用快捷鍵</b>：<code>Ctrl+S</code> 下載 Markdown，<code>Ctrl+Z</code> 復原，<code>Ctrl+Y / Ctrl+Shift+Z</code> 重做，<code>Ctrl+B</code> 粗體，<code>Ctrl+I</code> 斜體，<code>Ctrl+U</code> 底線，<code>Ctrl+K</code> 連結，<code>Ctrl+Shift+K</code> 圖片，<code>Ctrl+F</code> 尋找，<code>Ctrl+H</code> 取代，<code>Tab</code> 插入 4 空格縮排。</p>
 `,
     welcomeDoc: '# 歡迎使用 Markdown 編輯器\n\n在左側輸入 Markdown，右側即可**即時預覽**。\n\n## 功能\n\n- 自動儲存到瀏覽器本地\n- 支援匯入 / 匯出 `.md` 檔案\n- Alt+Shift: column editing\n- 快捷鍵：Ctrl+S 下載 Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '刪除', deleteQuestion: '確認刪除此檔案？', deleteWarning: '將刪除檔案與未儲存的變更，無法復原。', scanningFiles: '正在搜尋 Markdown 檔案',
     renameFile: '重新命名', newDocument: '新增文件', createFile: '建立',
     pickFolder: '選擇資料夾', searchPath: '搜尋相對路徑', changeFolder: '更換資料夾…',
     filenameTitle: '檔案名稱',
@@ -400,6 +402,7 @@ const i18n = {
 <p><b>Common shortcuts</b>: <code>Ctrl+S</code> Download Markdown, <code>Ctrl+Z</code> Undo, <code>Ctrl+Y / Ctrl+Shift+Z</code> Redo, <code>Ctrl+B</code> Bold, <code>Ctrl+I</code> Italic, <code>Ctrl+U</code> Underline, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Find, <code>Ctrl+H</code> Replace, <code>Tab</code> insert 4-space indent.</p>
 `,
     welcomeDoc: '# Welcome to the Markdown Editor\n\nType Markdown on the left and see the **live preview** on the right.\n\n## Features\n\n- Auto-saved to browser local storage\n- Import / export `.md` files\n- Alt+Shift: column editing\n- Shortcut: Ctrl+S to download Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Delete', deleteQuestion: 'Delete this file?', deleteWarning: 'The file and unsaved edits will be lost. This cannot be undone.', scanningFiles: 'Scanning Markdown files',
     renameFile: 'Rename', newDocument: 'New document', createFile: 'Create',
     pickFolder: 'Choose folder', searchPath: 'Search relative paths', changeFolder: 'Change folder…',
     filenameTitle: 'Filename',
@@ -584,6 +587,7 @@ const i18n = {
 <p><b>よく使うショートカット</b>：<code>Ctrl+S</code> Markdown をダウンロード、<code>Ctrl+Z</code> 元に戻す、<code>Ctrl+Y / Ctrl+Shift+Z</code> やり直す、<code>Ctrl+B</code> 太字、<code>Ctrl+I</code> 斜体、<code>Ctrl+U</code> 下線、<code>Ctrl+K</code> リンク、<code>Ctrl+Shift+K</code> 画像、<code>Ctrl+F</code> 検索、<code>Ctrl+H</code> 置換、<code>Tab</code> 4 スペース字下げ。</p>
 `,
     welcomeDoc: '# Markdown エディタへようこそ\n\n左側に Markdown を入力すると、右側に**リアルタイムプレビュー**が表示されます。\n\n## 機能\n\n- ブラウザのローカルに自動保存\n- `.md` ファイルのインポート / エクスポート\n- Alt+Shift: column editing\n- ショートカット：Ctrl+S で Markdown をダウンロード\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '削除', deleteQuestion: 'ファイルを削除しますか？', deleteWarning: '未保存の変更も失われます。元に戻せません。', scanningFiles: 'Markdown ファイルを検索中',
     renameFile: '名前を変更', newDocument: '新規文書', createFile: '作成',
     pickFolder: 'フォルダーを選択', searchPath: '相対パスを検索', changeFolder: 'フォルダーを変更…',
     filenameTitle: 'ファイル名',
@@ -768,6 +772,7 @@ const i18n = {
 <p><b>자주 사용하는 단축키</b>: <code>Ctrl+S</code> Markdown 다운로드, <code>Ctrl+Z</code> 실행 취소, <code>Ctrl+Y / Ctrl+Shift+Z</code> 다시 실행, <code>Ctrl+B</code> 굵게, <code>Ctrl+I</code> 기울임, <code>Ctrl+U</code> 밑줄, <code>Ctrl+K</code> 링크, <code>Ctrl+Shift+K</code> 이미지, <code>Ctrl+F</code> 찾기, <code>Ctrl+H</code> 바꾸기, <code>Tab</code> 4칸 들여쓰기.</p>
 `,
     welcomeDoc: '# Markdown 편집기에 오신 것을 환영합니다\n\n왼쪽에 Markdown을 입력하면 오른쪽에 **실시간 미리보기**가 표시됩니다.\n\n## 기능\n\n- 브라우저 로컬에 자동 저장\n- `.md` 파일 가져오기 / 내보내기\n- Alt+Shift: column editing\n- 단축키: Ctrl+S Markdown 다운로드\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: '삭제', deleteQuestion: '파일을 삭제할까요?', deleteWarning: '저장하지 않은 변경 사항도 삭제되며 복구할 수 없습니다.', scanningFiles: 'Markdown 파일 검색 중',
     renameFile: '이름 바꾸기', newDocument: '새 문서', createFile: '만들기',
     pickFolder: '폴더 선택', searchPath: '상대 경로 검색', changeFolder: '폴더 변경…',
     filenameTitle: '파일 이름',
@@ -952,6 +957,7 @@ const i18n = {
 <p><b>Atajos comunes</b>: <code>Ctrl+S</code> Descargar Markdown, <code>Ctrl+Z</code> Deshacer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rehacer, <code>Ctrl+B</code> Negrita, <code>Ctrl+I</code> Cursiva, <code>Ctrl+U</code> Subrayado, <code>Ctrl+K</code> Enlace, <code>Ctrl+Shift+K</code> Imagen, <code>Ctrl+F</code> Buscar, <code>Ctrl+H</code> Reemplazar, <code>Tab</code> insertar sangría de 4 espacios.</p>
 `,
     welcomeDoc: '# Bienvenido al Editor Markdown\n\nEscribe Markdown a la izquierda y ve la **vista previa en tiempo real** a la derecha.\n\n## Características\n\n- Guardado automático en el almacenamiento local del navegador\n- Importar / exportar archivos `.md`\n- Alt+Shift: column editing\n- Atajo: Ctrl+S para descargar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Eliminar', deleteQuestion: '¿Eliminar este archivo?', deleteWarning: 'Se perderán el archivo y los cambios sin guardar. No se puede deshacer.', scanningFiles: 'Buscando archivos Markdown',
     renameFile: 'Renombrar', newDocument: 'Nuevo documento', createFile: 'Crear',
     pickFolder: 'Elegir carpeta', searchPath: 'Buscar ruta relativa', changeFolder: 'Cambiar carpeta…',
     filenameTitle: 'Nombre de archivo',
@@ -1136,6 +1142,7 @@ const i18n = {
 <p><b>Raccourcis courants</b> : <code>Ctrl+S</code> Télécharger Markdown, <code>Ctrl+Z</code> Annuler, <code>Ctrl+Y / Ctrl+Shift+Z</code> Rétablir, <code>Ctrl+B</code> Gras, <code>Ctrl+I</code> Italique, <code>Ctrl+U</code> Souligné, <code>Ctrl+K</code> Lien, <code>Ctrl+Shift+K</code> Image, <code>Ctrl+F</code> Rechercher, <code>Ctrl+H</code> Remplacer, <code>Tab</code> insérer une indentation de 4 espaces.</p>
 `,
     welcomeDoc: '# Bienvenue dans l’éditeur Markdown\n\nSaisissez du Markdown à gauche et voyez l’**aperçu en direct** à droite.\n\n## Fonctionnalités\n\n- Sauvegarde automatique dans le stockage local du navigateur\n- Importer / exporter des fichiers `.md`\n- Alt+Shift: column editing\n- Raccourci : Ctrl+S pour télécharger Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Supprimer', deleteQuestion: 'Supprimer ce fichier ?', deleteWarning: 'Le fichier et les modifications non enregistrées seront définitivement perdus.', scanningFiles: 'Recherche de fichiers Markdown',
     renameFile: 'Renommer', newDocument: 'Nouveau document', createFile: 'Créer',
     pickFolder: 'Choisir un dossier', searchPath: 'Rechercher un chemin', changeFolder: 'Changer de dossier…',
     filenameTitle: 'Nom du fichier',
@@ -1320,6 +1327,7 @@ const i18n = {
 <p><b>Häufige Tastenkürzel</b>: <code>Ctrl+S</code> Markdown herunterladen, <code>Ctrl+Z</code> Rückgängig, <code>Ctrl+Y / Ctrl+Shift+Z</code> Wiederherstellen, <code>Ctrl+B</code> Fett, <code>Ctrl+I</code> Kursiv, <code>Ctrl+U</code> Unterstrichen, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Bild, <code>Ctrl+F</code> Suchen, <code>Ctrl+H</code> Ersetzen, <code>Tab</code> 4 Leerzeichen Einzug einfügen.</p>
 `,
     welcomeDoc: '# Willkommen im Markdown-Editor\n\nGeben Sie links Markdown ein und sehen Sie rechts die **Live-Vorschau**.\n\n## Funktionen\n\n- Automatisches Speichern im lokalen Browser-Speicher\n- .md-Dateien importieren / exportieren\n- Alt+Shift: column editing\n- Tastenkürzel: Ctrl+S zum Markdown-Herunterladen\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Löschen', deleteQuestion: 'Datei löschen?', deleteWarning: 'Datei und ungespeicherte Änderungen werden unwiderruflich gelöscht.', scanningFiles: 'Markdown-Dateien werden gesucht',
     renameFile: 'Umbenennen', newDocument: 'Neues Dokument', createFile: 'Erstellen',
     pickFolder: 'Ordner wählen', searchPath: 'Relativen Pfad suchen', changeFolder: 'Ordner wechseln…',
     filenameTitle: 'Dateiname',
@@ -1504,6 +1512,7 @@ const i18n = {
 <p><b>Частые горячие клавиши</b>: <code>Ctrl+S</code> Скачать Markdown, <code>Ctrl+Z</code> Отменить, <code>Ctrl+Y / Ctrl+Shift+Z</code> Повторить, <code>Ctrl+B</code> Жирный, <code>Ctrl+I</code> Курсив, <code>Ctrl+U</code> Подчеркнутый, <code>Ctrl+K</code> Ссылка, <code>Ctrl+Shift+K</code> Изображение, <code>Ctrl+F</code> Найти, <code>Ctrl+H</code> Заменить, <code>Tab</code> вставить отступ в 4 пробела.</p>
 `,
     welcomeDoc: '# Добро пожаловать в редактор Markdown\n\nВведите Markdown слева и увидите **предпросмотр в реальном времени** справа.\n\n## Возможности\n\n- Автоматическое сохранение в локальное хранилище браузера\n- Импорт / экспорт файлов `.md`\n- Alt+Shift: column editing\n- Горячая клавиша: Ctrl+S для скачивания Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Удалить', deleteQuestion: 'Удалить файл?', deleteWarning: 'Файл и несохранённые изменения будут удалены безвозвратно.', scanningFiles: 'Поиск файлов Markdown',
     renameFile: 'Переименовать', newDocument: 'Новый документ', createFile: 'Создать',
     pickFolder: 'Выбрать папку', searchPath: 'Поиск по пути', changeFolder: 'Сменить папку…',
     filenameTitle: 'Имя файла',
@@ -1688,6 +1697,7 @@ const i18n = {
 <p><b>Atalhos comuns</b>: <code>Ctrl+S</code> Baixar Markdown, <code>Ctrl+Z</code> Desfazer, <code>Ctrl+Y / Ctrl+Shift+Z</code> Refazer, <code>Ctrl+B</code> Negrito, <code>Ctrl+I</code> Itálico, <code>Ctrl+U</code> Sublinhado, <code>Ctrl+K</code> Link, <code>Ctrl+Shift+K</code> Imagem, <code>Ctrl+F</code> Localizar, <code>Ctrl+H</code> Substituir, <code>Tab</code> inserir recuo de 4 espaços.</p>
 `,
     welcomeDoc: '# Bem-vindo ao Editor Markdown\n\nDigite Markdown à esquerda e veja a **pré-visualização em tempo real** à direita.\n\n## Recursos\n\n- Salvamento automático no armazenamento local do navegador\n- Importar / exportar arquivos `.md`\n- Alt+Shift: column editing\n- Atalho: Ctrl+S para baixar Markdown\n\n```js\nconsole.log("Hello Markdown!");\n```',
+    deleteFile: 'Excluir', deleteQuestion: 'Excluir este arquivo?', deleteWarning: 'O arquivo e as alterações não salvas serão perdidos. Não é possível desfazer.', scanningFiles: 'Procurando arquivos Markdown',
     renameFile: 'Renomear', newDocument: 'Novo documento', createFile: 'Criar',
     pickFolder: 'Escolher pasta', searchPath: 'Pesquisar caminho', changeFolder: 'Alterar pasta…',
     filenameTitle: 'Nome do arquivo',
