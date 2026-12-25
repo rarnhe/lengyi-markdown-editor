@@ -7936,10 +7936,9 @@ function createFolderEditor() {
   const filter = byId('file-filter'), list = byId('file-list');
   const folderIcon = toggle.innerHTML;
   const defaultPath = defaultFolderName ? 'Documents/'+defaultFolderName : '';
-  let defaultDir = null;
   const access = {mode:'readwrite'};
   const files = new Map(), cache = new Map(), positions = new Map();
-  let root, current, disconnected = false, dirty = false, generation = 0;
+  let root, current, dirty = false, generation = 0;
   let queue = Promise.resolve(), pending = 0, sessionStored = false;
   const stamp = file => file.size + ':' + file.lastModified;
   const pathOf = (entry, name) => entry.path.slice(0, entry.path.lastIndexOf('/')+1) + name;
@@ -7952,62 +7951,30 @@ function createFolderEditor() {
   let dbPromise, writes = Promise.resolve();
   function database() {
     if (!dbPromise) dbPromise = new Promise((resolve,reject) => {
-      const req = indexedDB.open('lengyi-workspace'+workspaceSuffix,2);
+      const req = indexedDB.open('lengyi-workspace'+workspaceSuffix,3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('session')) db.createObjectStore('session');
-        db.createObjectStore('folders',{keyPath:'id',autoIncrement:true});
+        if (db.objectStoreNames.contains('folders')) db.deleteObjectStore('folders');
+        // Strip legacy directory references atomically, keeping split image records.
+        const store = req.transaction.objectStore('session');
+        const active = store.get('active');
+        active.onsuccess = () => {
+          if (!active.result) return;
+          const {root,defaultDir,path,version,...draft} = active.result;
+          store.put(draft,'active');
+        };
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        req.result.onversionchange = () => req.result.close();
+        resolve(req.result);
+      };
       req.onerror = () => reject(req.error);
     });
     return dbPromise;
   }
-  // Store granted directory handles independently of the replaceable draft.
-  // Permissions remain browser-managed and are checked again on use.
-  const known = [];
-  async function loadFolders() {
-    const db = await database();
-    const rows = await new Promise((resolve,reject)=>{
-      const request = db.transaction('folders').objectStore('folders').getAll();
-      request.onsuccess = ()=>resolve(request.result);
-      request.onerror = ()=>reject(request.error);
-    });
-    known.push(...rows);
-    if (defaultPath) defaultDir = rows.find(row=>row.preferred)?.handle || null;
-  }
-  async function rememberFolder(handle,preferred=false) {
-    if (!handle) return;
-    try {
-      let row;
-      for (const item of known) {
-        if (item.handle===handle || await item.handle.isSameEntry(handle).catch(()=>false)) {
-          row=item;
-          break;
-        }
-      }
-      if (row && (!preferred || row.preferred)) return;
-      const db = await database();
-      const previous = preferred && known.find(item=>item.preferred);
-      const record = {handle,preferred};
-      if (row) record.id = row.id;
-      await new Promise((resolve,reject)=>{
-        const tx = db.transaction('folders','readwrite');
-        const store = tx.objectStore('folders');
-        tx.oncomplete = resolve;
-        tx.onabort = ()=>reject(tx.error);
-        if (previous) store.put({...previous,preferred:false});
-        const request = store.put(record);
-        request.onsuccess = ()=>{record.id=request.result;};
-      });
-      if (previous) previous.preferred=false;
-      if (row) Object.assign(row,record);
-      else known.push(record);
-    } catch (e) { console.warn(e); showToast(t('toastBrowserBackupFailed')); }
-  }
-
   function backup() {
-    const draft = {root, defaultDir, path:current?.path, version:current?.version, dirty,
+    const draft = {dirty,
       name:committedFilename, markdown:getMarkdown(), position:position()};
     writes = writes.then(async () => {
       const db = await database();
@@ -8057,10 +8024,10 @@ function createFolderEditor() {
     if (!root && !defaultPath) toggle.innerHTML = folderIcon;
     else {
       const label = document.createElement('span');
-      label.textContent = (disconnected ? '↻ ' : '') + (current?.path || root?.name || defaultPath);
+      label.textContent = (current?.path || root?.name || defaultPath);
       toggle.replaceChildren(label);
     }
-    toggle.title = disconnected ? '恢复文件夹授权' : current?.path || root?.name || defaultPath || t('pickFolder');
+    toggle.title = current?.path || root?.name || defaultPath || t('pickFolder');
     toggle.setAttribute('aria-label',toggle.title);
   }
   function run(action) {
@@ -8322,10 +8289,9 @@ function createFolderEditor() {
     cache.clear();
     positions.clear();
     for (const [path,item] of found) files.set(path,item);
-    disconnected = false;
     refreshTitle();
   }
-  async function connect(dir,asDefault=false) {
+  async function connect(dir) {
     const found = await scan(dir);
     // Read the destination before detaching the original document. A denied
     // read or failed write leaves the old selection and draft intact.
@@ -8337,75 +8303,35 @@ function createFolderEditor() {
       data = await read(await entry.handle.getFile());
     }
     if (revision!==documentEditRevision) error('内容已变化，请重新选择文件夹');
-    if (asDefault) defaultDir = dir;
     install(dir,found);
     if (entry) {
       display({...entry,version:data.version},data,entry.handle.name);
       warm();
     } else if (!dirty) display(null,{text:'',images:new Map()},t('filenameDefault'));
-    await rememberFolder(dir,asDefault);
     await backup();
     if (!entry) showMenu();
-  }
-  async function reconnect(dir) {
-    install(dir,await scan(dir));
-    if (!current && !dirty && !editor.value && files.size) return open(sorted()[0]);
-    if (current) {
-      const entry = files.get(current.path);
-      if (!entry) { disconnected = true; refreshTitle(); error('原文件已移动，草稿已保留'); }
-      const file = await entry.handle.getFile();
-      if (stamp(file) !== current.version) {
-        if (dirty) { disconnected = true; refreshTitle(); error('磁盘文件与草稿冲突，未覆盖'); }
-        return open(entry.path);
-      }
-      Object.assign(current,entry);
-      currentMarkdownFileHandle = entry.handle;
-      currentMarkdownHandleFilename = entry.handle.name;
-      warm();
-    }
-    refreshTitle();
   }
   async function restore() {
     refreshTitle();
     const revision = documentEditRevision;
-    const changed = ()=>revision!==documentEditRevision || pending;
     try {
-      await loadFolders().catch(e=>console.warn(e));
+      await database(); // Also migrate old handles when no draft is active.
       const draft = localStorage.getItem(sessionKey) ? await readDraft() : null;
-      if (changed()) return;
+      if (revision!==documentEditRevision || pending) return;
       if (draft?.text != null) {
         sessionStored = true;
-        root = draft.root;
-        if (defaultPath && !defaultDir) defaultDir = draft.defaultDir ||
-          (root?.name===defaultFolderName ? root : null);
-        // Migrate handles retained in sessions written before the registry.
-        await rememberFolder(defaultDir,true);
-        await rememberFolder(root);
-        if (changed()) return;
-        disconnected = !!root;
-        display(draft.path ? {path:draft.path,version:draft.version} : null,draft,draft.name,draft.position);
+        display(null,draft,draft.name,draft.position);
       } else dirty = localStorage.getItem(STORAGE_KEY)!==null;
-
-      const preserve = dirty || (draft && !draft.path && draft.text);
-      const target = !preserve && defaultDir ? defaultDir : root;
-      const baseline = documentEditRevision;
-      if (target) {
-        const granted = await target.queryPermission(access)==='granted';
-        if (baseline!==documentEditRevision || pending) return;
-        if (!granted) return promptAccess(target);
-        await run(async()=>{
-          if (root && await root.isSameEntry(target)) await reconnect(root);
-          else await connect(target,true);
-        });
-      }
-      if (defaultPath && !defaultDir && !root && !dialog.open) promptAccess();
     } catch (e) { showToast(e.message); }
+    finally {
+      if (defaultPath && !root && !pending && !dialog.open) promptAccess();
+    }
   }
   function detach() {
     if (!root && !current) return;
     generation++;
     current = root = null;
-    disconnected = dirty = false;
+    dirty = false;
     files.clear();
     cache.clear();
     positions.clear();
@@ -8413,46 +8339,31 @@ function createFolderEditor() {
   }
   // A browser confirm is only an introduction. Clicking OK does not normally
   // give the document transient activation for a file-system permission prompt.
-  let nextAccess = null;
-  function promptAccess(dir=null) {
-    if (!dir && !window.showDirectoryPicker) return;
-    const path = dir && dir!==defaultDir ? dir.name : defaultPath;
-    const text = [t('folderAccess'),path,dir ? '' : t('folderScope'),t('nativeAccess')];
-    if (!window.confirm(text.filter(Boolean).join('\n\n'))) return;
-    nextAccess = dir ? ()=>reuse(dir,dir===defaultDir) : ()=>pick(true);
+  let nextAccess = false;
+  function promptAccess() {
+    if (!window.showDirectoryPicker) return;
+    const text = [t('folderAccess'),defaultPath,t('folderScope'),t('nativeAccess')];
+    if (!window.confirm(text.join('\n\n'))) return;
+    nextAccess = true;
     toggle.focus({preventScroll:true});
     if (navigator.userActivation?.isActive) return beginAccess();
   }
   function beginAccess() {
-    const action = nextAccess;
-    nextAccess = null;
-    return action();
-  }
-  function reuse(dir,preferred) {
-    // With an existing handle requestPermission opens the native prompt
-    // only if required. Invoke it synchronously in the trusted button click.
-    const permission = dir.requestPermission(access);
-    return run(async()=>{
-      if (await permission!=='granted') error(t('folderDenied'));
-      if (root && await root.isSameEntry(dir)) {
-        if (disconnected) await reconnect(dir);
-        showMenu();
-      } else await connect(dir,preferred);
-    });
+    nextAccess = false;
+    return pick(true);
   }
   function pick(asDefault=false) {
     hide();
     if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
     const selection = window.showDirectoryPicker(asDefault
-      ? {...access,startIn:'documents',id:'markdown-documents'} : access);
+      ? {...access,startIn:'documents',id:crypto.randomUUID().slice(0,32)} : access);
     return run(async()=>{
       const selected = await selection;
       const dir = asDefault ? await resolveDefaultDirectory(selected,defaultFolderName,
         path=>window.confirm(t('createFolder')+' '+path+'？')) : selected;
       if (!dir) return;
       if (await dir.queryPermission(access)!=='granted') error(t('folderDenied'));
-      if (disconnected && root && await root.isSameEntry(dir)) await reconnect(dir);
-      else await connect(dir,asDefault);
+      await connect(dir);
     });
   }
   const renameAction = byId('rename-file'), dialog = byId('name-dialog');
@@ -8525,7 +8436,6 @@ function createFolderEditor() {
     error('目标文件已存在，请换一个名称');
   }
   async function startBlank(name) {
-    if (disconnected) error('请先恢复文件夹授权');
     const parent = current?.parent || root;
     const path = current ? pathOf(current,name) : name;
     if (parent) await requireUnused(parent,name);
@@ -8802,7 +8712,7 @@ function createFolderEditor() {
   return {active,usesStore,backup,restore,detach,observeImages,materialize,
     changed(){dirty=true;},
     saved(){dirty=false;},
-    canCreate:()=>root && !current && !currentMarkdownFileHandle && !disconnected,
+    canCreate:()=>root && !current && !currentMarkdownFileHandle,
     create:()=>run(createDocument),
     save:()=>run(async()=>{await flush(true); showToast(t('toastSaved'));}),
     newDocument:()=>askName(),
