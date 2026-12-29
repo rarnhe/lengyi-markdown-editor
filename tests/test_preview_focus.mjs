@@ -93,7 +93,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await send('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:1,mobile:false});
     await send('Page.addScriptToEvaluateOnNewDocument',{source:
       "if(location.protocol==='file:')window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;window.attempt=(window.attempt||0)+1;throw new DOMException('Blocked',window.attempt===1?'SecurityError':'AbortError')};"+
-      "localStorage.setItem('md_editor_help_shown','true');if(location.protocol==='file:')localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
+      "localStorage.setItem('md_editor_help_shown','true');if(location.protocol==='file:')localStorage.setItem('md_editor_filename','笔记.markdown');if(location.protocol==='file:')localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
     await send('Page.navigate',{url:pathToFileURL(resolve('dist/markdown-editor.html')).href});
     let ready=false;
     for(let i=0;i<120;i++){
@@ -106,21 +106,21 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     assert.equal(nativeDialogs.length,0);
     const outline=()=>evaluate(`!!document.querySelector('#folder-toggle:not(.has-folder) svg[fill="none"][stroke="currentColor"] path') &&
       !document.querySelector('#folder-toggle').textContent.trim() && document.querySelector('#files-menu').hidden`);
-    assert.equal(await outline(),true);
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'笔记.markdown');
     assert.equal(await evaluate('window.attempt'),1);
     assert.equal(await evaluate("document.querySelector('#choose-folder').textContent"),'更换文件夹');
     assert.equal(await evaluate("document.querySelectorAll('#files-menu > button').length"),1);
     await click(await center('#folder-toggle'));
     assert.equal(await evaluate('window.attempt'),2);
-    assert.equal(await outline(),true);
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'笔记.markdown');
     await evaluate("window.showDirectoryPicker=async()=>({name:defaultFolderName,queryPermission:async()=>{window.denied=true;return 'denied'}});true");
     await click(await center('#folder-toggle'));
     assert.equal(await evaluate('window.denied'),true);
-    assert.equal(await outline(),true);
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'笔记.markdown');
     assert.equal(await evaluate('window.pickerOpts.mode'),'readwrite');
     assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
     assert.equal(await evaluate('editor.value'),source);
-    console.log('Native startup confirm, direct Documents picker and cancellation PASS');
+    console.log('Restored filename through picker block, cancellation and denial PASS');
     await evaluate("window.testKeys=[];document.addEventListener('keydown',e=>window.testKeys.push([e.key,e.isTrusted]),true);true");
 
     for(const theme of ['light','dark']) {
@@ -160,7 +160,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       }
     }
     assert.equal(await evaluate('defaultFolderName'),'markdown-editor');
-    assert.equal(await outline(),true);
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'笔记.markdown');
     async function visualCheck() {
       const icon=new Image();
       icon.src=document.querySelector('link[rel=icon]').href;
@@ -220,7 +220,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await delay(350);
     for(let i=0;i<120 && !await evaluate('window.pickerOpts?.id!=='+JSON.stringify(previousId)+' && !!window.pickerOpts');i++) await delay(50);
     assert.equal(nativeDialogs.length,0);
-    assert.equal(await outline(),true);
+    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'笔记.markdown');
     assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
     assert.notEqual(await evaluate('window.pickerOpts.id'),previousId);
     // Chrome restricts origin-private storage under file://. Keep the file://
@@ -240,6 +240,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await delay(80);
     }
     assert.equal(await evaluate('location.href'),url);
+    assert.equal(await outline(),true);
     async function workspaceCheck() {
       const root = await navigator.storage.getDirectory();
       const sub = await root.getDirectoryHandle('sub',{create:true});
@@ -308,6 +309,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       window.showDirectoryPicker=async options=>{mode=options.mode;return created;};
       click('folder-toggle'); click('choose-folder'); await wait();
       if(mode!=='readwrite') throw Error('Switch did not request readwrite');
+      if(!toggle.querySelector('svg') || toggle.textContent.trim() || toggle.title.includes(created.name)) throw Error('Empty folder leaked its name');
       if(menu.hidden || JSON.stringify(query(''))!==JSON.stringify(empty)) throw Error('Empty folder layout');
       window.showDirectoryPicker=async()=>root;
       click('choose-folder');
@@ -425,6 +427,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await missing(sub,'blank.md');
       if(committedFilename==='blank.md'||!editor.value) throw Error('Deleted file still active');
       await select('sub/renamed.md');
+      if(toggle.textContent!=='renamed.md'||toggle.title!=='renamed.md') throw Error('Relative path leaked into title');
       edit('draft');
       await folderEditor.backup();
       const records=await new Promise((resolve,reject)=>{
@@ -465,6 +468,55 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     })`,awaitPromise:true,returnByValue:true});
     assert.equal(registry.result.value,false);
     assert.equal(await evaluate('folderEditor.active() || !!currentMarkdownFileHandle'),false);
+    async function draftConflictCheck() {
+      const byId=id=>document.getElementById(id);
+      const toggle=byId('folder-toggle'), dialog=byId('name-dialog'), stem=byId('name-stem');
+      const draft=getMarkdown();
+      if(toggle.textContent!=='renamed.md') throw Error('Detached draft missing its title');
+      const root=await navigator.storage.getDirectory();
+      const original=await root.getFileHandle('renamed.md',{create:true});
+      const stream=await original.createWritable();
+      await stream.write('keep this file');
+      await stream.close();
+      const wait=async()=>{
+        for(let i=0;i<200 && editor.readOnly;i++) await new Promise(r=>setTimeout(r,20));
+        if(editor.readOnly) throw Error('Save timed out');
+      };
+      const check=name=>{
+        if(!dialog.open || !byId('name-message').textContent.includes(name) || byId('name-extension').textContent!=='.md')
+          throw Error('Missing conflict dialog for '+name);
+      };
+      window.showDirectoryPicker=async()=>root;
+      toggle.click();
+      await wait();
+      if(toggle.textContent!=='renamed.md'||getMarkdown()!==draft) throw Error('Draft replaced on folder selection');
+      if(!byId('files-menu').hidden) toggle.click();
+      editor.focus();
+      editor.dispatchEvent(new KeyboardEvent('keydown',{key:'s',ctrlKey:true,bubbles:true,cancelable:true}));
+      await wait();
+      check('renamed.md');
+      if(stem.value!=='renamed') throw Error('Expected editable basename');
+      stem.value='a';
+      byId('name-submit').click();
+      await wait();
+      check('a.md');
+      byId('name-cancel').click();
+      if(dialog.open || getMarkdown()!==draft || folderEditor.active()) throw Error('Cancel changed draft');
+      toggle.click();
+      byId('file-list').querySelector('button[title="renamed.md"]').click();
+      await wait();
+      check('renamed.md');
+      stem.value='副本';
+      byId('name-submit').click();
+      await wait();
+      const copy=await root.getFileHandle('副本.md');
+      if(dialog.open || await (await copy.getFile()).text()!==draft || editor.value!=='keep this file' ||
+          await (await original.getFile()).text()!=='keep this file' || toggle.textContent!=='renamed.md')
+        throw Error('Rename and switch lost data');
+    }
+    const conflict=await send('Runtime.evaluate',{expression:'('+draftConflictCheck.toString()+')()',awaitPromise:true,returnByValue:true});
+    assert.ok(!conflict.exceptionDetails,JSON.stringify(conflict.exceptionDetails));
+    console.log('Restored draft, Ctrl+S conflict, repeated collision, cancel and resume switch PASS');
     assert.equal(nativeDialogs.length,0,'No extra confirmation before switching folders');
     console.log('Direct Documents picker and outline fallback, denied switch and detached draft after reload PASS');
     console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');

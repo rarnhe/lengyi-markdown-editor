@@ -1446,7 +1446,7 @@
           <li>在编辑栏按 <code>Ctrl+S</code> 保存 Markdown：Chrome/Edge 首次选择保存位置，之后直接覆盖同一文件。导入的 Markdown 会直接覆盖原文件。未支持本地文件写入的浏览器会回退下载。编辑器仍每 500ms 自动备份到浏览器。按 <code>Ctrl+F</code> 可查找替换。</li>
           <li>点「导入」使用浏览器文件选择器打开 .md：导入时申请读写权限；通过预览栏选择文件夹后，右键列表中的文件即可重命名，切换文档会自动写回。拖入文件或旧式文件输入没有写入授权，首次 Ctrl+S 需自行选择文件。大文件自动备份在 localStorage 超出配额时会转用 IndexedDB；即使浏览器备份空间不足，也不会将已完成的磁盘保存误报为失败。</li>
           <li>导入 Markdown 与导出 Word、HTML、PNG 共用最近使用的文件夹；导入或完成文件导出后会更新目录记忆，下次打开 HTML 仍会优先从该目录开始。真实文件句柄保存在 IndexedDB，localStorage 只保存目录名称等元数据；权限仍由浏览器管理。PDF 使用系统打印对话框，其保存目录由浏览器/操作系统控制。</li>
-          <li>点「导出」可导出 HTML、Word、PDF（打印另存为）或图片。Markdown 的保存统一使用 Ctrl+S。预览栏文件标题只显示名称、不显示 .md 后缀。</li>
+          <li>点「导出」可导出 HTML、Word、PDF（打印另存为）或图片。Markdown 的保存统一使用 Ctrl+S。预览栏显示带后缀的文件名，无文档时显示文件夹图标。</li>
         </ul>
 
         <p><b>图片与公式</b></p>
@@ -3214,6 +3214,8 @@
             documentEditRevision !== revision || currentMarkdownFileHandle) return;
         setMarkdown(saved.markdown);
         committedFilename = normalizeMarkdownFilename(saved.filename || committedFilename);
+        globalThis.folderEditor?.changed();
+        globalThis.folderEditor?.refreshTitle();
         syncDocumentTitle();
         updatePreview();
         updateCount();
@@ -3312,9 +3314,10 @@
         }
 
         await writeMarkdownFile(handle);
-        globalThis.folderEditor?.saved();
         currentMarkdownFileHandle = handle;
         currentMarkdownHandleFilename = handle.name || requestedFilename;
+        committedFilename = currentMarkdownHandleFilename;
+        globalThis.folderEditor?.saved();
         void rememberLastMarkdownLocation(handle);
         ++documentEditRevision;
         void persistBrowserBackup();
@@ -3785,6 +3788,8 @@ ${'</scr' + 'ipt>'}
         currentMarkdownFileHandle = handle;
         currentMarkdownHandleFilename = currentMarkdownFileHandle
           ? normalizeMarkdownFilename(file.name) : null;
+        globalThis.folderEditor?.changed();
+        globalThis.folderEditor?.refreshTitle();
         syncDocumentTitle();
         updatePreview();
         updateCount();
