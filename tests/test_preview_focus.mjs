@@ -92,7 +92,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     await send('Page.enable');
     await send('Emulation.setDeviceMetricsOverride',{width:1400,height:900,deviceScaleFactor:1,mobile:false});
     await send('Page.addScriptToEvaluateOnNewDocument',{source:
-      "if(location.protocol==='file:')window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;throw new DOMException('Cancel','AbortError')};"+
+      "if(location.protocol==='file:')window.showDirectoryPicker=async opts=>{window.pickerOpts=opts;window.attempt=(window.attempt||0)+1;throw new DOMException('Blocked',window.attempt===1?'SecurityError':'AbortError')};"+
       "localStorage.setItem('md_editor_help_shown','true');if(location.protocol==='file:')localStorage.setItem('md_editor_content',"+JSON.stringify(source)+");"});
     await send('Page.navigate',{url:pathToFileURL(resolve('dist/markdown-editor.html')).href});
     let ready=false;
@@ -102,18 +102,21 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       await delay(100);
     }
     assert.ok(ready,'Standalone page did not render the test table');
-    for(let i=0;i<80 && !nativeDialogs.length;i++) await delay(50);
-    assert.equal(nativeDialogs.length,1);
-    assert.equal(nativeDialogs[0].type,'confirm');
-    assert.ok(nativeDialogs[0].message.includes('Documents/markdown-editor'));
-    assert.equal(await evaluate("document.querySelector('#access-dialog,#known-folders')===null"),true);
+    for(let i=0;i<80 && !await evaluate('!!window.pickerOpts');i++) await delay(50);
+    assert.equal(nativeDialogs.length,0);
+    const outline=()=>evaluate(`!!document.querySelector('#folder-toggle:not(.has-folder) svg[fill="none"][stroke="currentColor"] path') &&
+      !document.querySelector('#folder-toggle').textContent.trim() && document.querySelector('#files-menu').hidden`);
+    assert.equal(await outline(),true);
+    assert.equal(await evaluate('window.attempt'),1);
     assert.equal(await evaluate("document.querySelector('#choose-folder').textContent"),'更换文件夹');
     assert.equal(await evaluate("document.querySelectorAll('#files-menu > button').length"),1);
-    assert.equal(await evaluate('editor.value'),source);
-    if(!await evaluate('!!window.pickerOpts')){
-      assert.equal(await evaluate('document.activeElement.id'),'folder-toggle');
-      await click(await center('#folder-toggle'));
-    }
+    await click(await center('#folder-toggle'));
+    assert.equal(await evaluate('window.attempt'),2);
+    assert.equal(await outline(),true);
+    await evaluate("window.showDirectoryPicker=async()=>({name:defaultFolderName,queryPermission:async()=>{window.denied=true;return 'denied'}});true");
+    await click(await center('#folder-toggle'));
+    assert.equal(await evaluate('window.denied'),true);
+    assert.equal(await outline(),true);
     assert.equal(await evaluate('window.pickerOpts.mode'),'readwrite');
     assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
     assert.equal(await evaluate('editor.value'),source);
@@ -157,7 +160,7 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
       }
     }
     assert.equal(await evaluate('defaultFolderName'),'markdown-editor');
-    assert.equal(await evaluate("document.querySelector('#folder-toggle').textContent"),'Documents/markdown-editor');
+    assert.equal(await outline(),true);
     async function visualCheck() {
       const icon=new Image();
       icon.src=document.querySelector('link[rel=icon]').href;
@@ -214,11 +217,10 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     console.log('Full deletion, cancel, partial delete, last character and replace-all guards PASS');
     const previousId=await evaluate('window.pickerOpts.id');
     await send('Page.reload');
-    for(let i=0;i<120 && nativeDialogs.length<2;i++) await delay(50);
-    assert.equal(nativeDialogs.length,2);
-    assert.ok(nativeDialogs[1].message.includes('Documents/markdown-editor'));
-    await delay(250);
-    if(!await evaluate('!!window.pickerOpts')) await click(await center('#folder-toggle'));
+    await delay(350);
+    for(let i=0;i<120 && !await evaluate('window.pickerOpts?.id!=='+JSON.stringify(previousId)+' && !!window.pickerOpts');i++) await delay(50);
+    assert.equal(nativeDialogs.length,0);
+    assert.equal(await outline(),true);
     assert.equal(await evaluate('window.pickerOpts.startIn'),'documents');
     assert.notEqual(await evaluate('window.pickerOpts.id'),previousId);
     // Chrome restricts origin-private storage under file://. Keep the file://
@@ -463,8 +465,8 @@ test('Standalone Chrome: mouse selection, Backspace and Enter never outline the 
     })`,awaitPromise:true,returnByValue:true});
     assert.equal(registry.result.value,false);
     assert.equal(await evaluate('folderEditor.active() || !!currentMarkdownFileHandle'),false);
-    assert.equal(nativeDialogs.length,2,'No extra confirmation before switching folders');
-    console.log('Fresh Documents prompt, denied switch and detached draft after reload PASS');
+    assert.equal(nativeDialogs.length,0,'No extra confirmation before switching folders');
+    console.log('Direct Documents picker and outline fallback, denied switch and detached draft after reload PASS');
     console.log('HTML default directory, empty row, filtered width, centered spinner, scan recovery, adaptive rename, cancel and confirmed deletion PASS');
     console.log('Clear protection, new file, inactive and active rename, OPFS writes, Base64 round trip, rename and conflict protection PASS');
   } finally {

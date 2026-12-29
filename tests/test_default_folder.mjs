@@ -49,20 +49,18 @@ test('upgrade removes both legacy folder stores and draft paths without losing M
   assert.deepEqual({...record},{dirty:true,name:'a.md',markdown:'draft'});
 });
 
-test('a native confirm alone never grants write access or triggers a background request',async()=>{
+test('startup tries Documents directly and a blocked picker can be retried',async()=>{
   const source=readFileSync('assets/workspace.js','utf8');
-  const fragment=source.slice(source.indexOf('  let nextAccess'),source.indexOf('  function pick('));
+  const fragment=source.slice(source.indexOf('  async function selectDirectory'),source.indexOf('  function pick('));
   const calls=[];
-  let accept=false;
-  const ctx={window:{confirm:()=>accept,showDirectoryPicker:()=>{}},navigator:{userActivation:{isActive:false}},
-    defaultPath:'Documents/notes',t:k=>k,pick:asDefault=>calls.push(asDefault),
-    toggle:{focus:()=>calls.push('focus')}};
-  const api=vm.runInNewContext(fragment+'\n({promptAccess,beginAccess})',ctx);
-  api.promptAccess();
-  assert.deepEqual(calls,[]);
-  accept=true;
-  api.promptAccess();
-  assert.deepEqual(calls,['focus']);
-  await api.beginAccess();
-  assert.deepEqual(calls,['focus',true]);
+  const dir={name:'notes'};
+  const window={showDirectoryPicker(options){
+    calls.push(options);
+    if(calls.length===1) throw new DOMException('blocked','SecurityError');
+    return dir;
+  }};
+  const select=vm.runInNewContext(fragment+'\nselectDirectory',{window,crypto,access:{mode:'readwrite'}});
+  assert.equal(await select(true,true),null);
+  assert.equal(await select(true,false),dir);
+  assert.deepEqual(calls.map(o=>[o.mode,o.startIn]),[['readwrite','documents'],['readwrite','documents']]);
 });

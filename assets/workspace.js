@@ -109,14 +109,14 @@ function createFolderEditor() {
   }
   function refreshTitle() {
     syncDocumentTitle();
-    toggle.classList.toggle('has-folder',!!root || !!defaultPath);
-    if (!root && !defaultPath) toggle.innerHTML = folderIcon;
+    toggle.classList.toggle('has-folder',!!root);
+    if (!root) toggle.innerHTML = folderIcon;
     else {
       const label = document.createElement('span');
-      label.textContent = (current?.path || root?.name || defaultPath);
+      label.textContent = current?.path || root.name;
       toggle.replaceChildren(label);
     }
-    toggle.title = current?.path || root?.name || defaultPath || t('pickFolder');
+    toggle.title = current?.path || root?.name || (defaultPath ? t('pickFolder')+' · '+defaultPath : t('pickFolder'));
     toggle.setAttribute('aria-label',toggle.title);
   }
   function run(action) {
@@ -413,7 +413,7 @@ function createFolderEditor() {
       } else dirty = localStorage.getItem(STORAGE_KEY)!==null;
     } catch (e) { showToast(e.message); }
     finally {
-      if (defaultPath && !root && !pending && !dialog.open) promptAccess();
+      if (defaultPath && !root && !pending && !dialog.open && window.showDirectoryPicker) return pick(true,true);
     }
   }
   function detach() {
@@ -426,28 +426,24 @@ function createFolderEditor() {
     positions.clear();
     refreshTitle();
   }
-  // A browser confirm is only an introduction. Clicking OK does not normally
-  // give the document transient activation for a file-system permission prompt.
-  let nextAccess = false;
-  function promptAccess() {
-    if (!window.showDirectoryPicker) return;
-    const text = [t('folderAccess'),defaultPath,t('folderScope'),t('nativeAccess')];
-    if (!window.confirm(text.join('\n\n'))) return;
-    nextAccess = true;
-    toggle.focus({preventScroll:true});
-    if (navigator.userActivation?.isActive) return beginAccess();
+  async function selectDirectory(asDefault, startup) {
+    try {
+      return await window.showDirectoryPicker(asDefault
+        ? {...access,startIn:'documents',id:crypto.randomUUID().slice(0,32)} : access);
+    } catch (e) {
+      // Opening a local page normally lacks transient activation. The folder
+      // button retries in a trusted click without an intervening dialog.
+      if (startup && (e.name==='SecurityError' || e.name==='NotAllowedError')) return null;
+      throw e;
+    }
   }
-  function beginAccess() {
-    nextAccess = false;
-    return pick(true);
-  }
-  function pick(asDefault=false) {
+  function pick(asDefault=false,startup=false) {
     hide();
     if (!window.showDirectoryPicker) return showToast('请使用 Chrome 或 Edge 选择文件夹');
-    const selection = window.showDirectoryPicker(asDefault
-      ? {...access,startIn:'documents',id:crypto.randomUUID().slice(0,32)} : access);
+    const selection = selectDirectory(asDefault,startup);
     return run(async()=>{
       const selected = await selection;
+      if (!selected) return;
       const dir = asDefault ? await resolveDefaultDirectory(selected,defaultFolderName,
         path=>window.confirm(t('createFolder')+' '+path+'？')) : selected;
       if (!dir) return;
@@ -743,8 +739,7 @@ function createFolderEditor() {
   }
   toggle.onclick = () => {
     if (!menu.hidden) return hide();
-    if (nextAccess) return beginAccess();
-    if (!root && !defaultPath) return pick();
+    if (!root) return pick(!!defaultPath);
     showMenu();
   };
   byId('choose-folder').onclick = ()=>pick(false);
