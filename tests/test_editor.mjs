@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
-const html = readFileSync('markdown-editor.html', 'utf8');
-const i18n = readFileSync('i18n.js', 'utf8');
+const html = readFileSync('assets/index.html', 'utf8');
+const i18n = readFileSync('assets/i18n.js', 'utf8');
 
 test('standalone HTML editor and companion i18n.js exist', () => {
   assert.match(html, /<textarea id="editor"/);
@@ -33,7 +33,6 @@ test('no npm toolchain or added runtime dependencies', () => {
   assert.equal(existsSync('package.json'), false);
   assert.equal(existsSync('node_modules'), false);
 });
-
 
 import vm from 'node:vm';
 
@@ -150,7 +149,7 @@ test('import/export have no separate frame and share the utilities row', () => {
   assert.doesNotMatch(html,/class="top-bar"/);
 });
 
-test('preview title hides Markdown suffix but the browser tab retains full filename', () => {
+test('rename uses a basename and the tab retains full filename', () => {
   const norm=html.match(/function normalizeMarkdownFilename\([^]*?\n    \}/);
   const disp=html.match(/function displayMarkdownFilename\([^]*?\n    \}/);
   const title=html.match(/function syncDocumentTitle\(\) \{[^]*?\n    \}/);
@@ -174,13 +173,11 @@ test('preview title hides Markdown suffix but the browser tab retains full filen
   ctx.sync();
   assert.equal(ctx.filenameInput.value,'Imported');
   assert.equal(ctx.document.title,'Imported.md-openTime:2026-10-31 13:44:00');
-  const header=html.match(/<div class="preview-title-group">([^]*?)<\/div>\s*<\/div>\s*<div class="preview-content"/);
+  const header=html.match(/<div class="editor-heading">([\s\S]*?)<span id="base64-status"/);
   assert.ok(header);
-  assert.match(header[1],/<input type="text" id="filename"[^>]*value="未命名文档"/);
+  assert.match(header[1],/data-i18n="editorPaneTitle">编辑/);
   assert.doesNotMatch(header[1],/readonly|aria-readonly|id="word-count"/);
-  assert.match(html,/filenameInput\.addEventListener\('input', updateFilenameWidth\)/);
-  assert.match(html,/filenameInput\.addEventListener\('keydown'/);
-  assert.match(html,/filenameInput\.addEventListener\('blur', commitFilenameChange\)/);
+
   assert.match(html,/localStorage\.setItem\(FILENAME_KEY, snapshot\.filename\)/);
 });
 
@@ -459,12 +456,10 @@ test('Reading mode translations, refresh restore and outline navigation remain f
   assert.match(html,/if \(!readingMode\) scrollTextareaToCaret\(target\)/);
 });
 
-
-
-test('preview title centers the filename; rendered count lives in the footer', () => {
+test('preview title centers the file selector; rendered count lives in the footer', () => {
   const section=html.match(/<div class="pane preview-pane">([\s\S]*?)<div class="preview-content"/);
   assert.ok(section);
-  assert.match(section[1],/class="preview-title-group"[\s\S]*?id="filename"/);
+  assert.match(section[1],/class="preview-title-group"[\s\S]*?id="folder-toggle"/);
   assert.doesNotMatch(section[1],/id="word-count"|document-time|data-i18n="previewPaneTitle"/);
   const footer=html.match(/<div class="statusbar">([\s\S]*?)<\/div>\s*<!-- 拖放文件/);
   assert.ok(footer);
@@ -503,7 +498,7 @@ test('browser tab keeps Markdown import time after autosave, manual save and exp
     assert.ok(fn,name);
     assert.doesNotMatch(fn[0],/syncDocumentTitle\(|setDocumentImportTime\(/);
   }
-  assert.ok(html.includes('setDocumentImportTime(/\\.(md|markdown)$/i.test(file.name))'));
+  assert.ok(html.includes('setDocumentImportTime(true)'));
   for(const k of ['openTime','importTime']) {
     assert.equal((i18n.match(new RegExp('^    '+k+':','gm'))||[]).length,10,k);
   }
@@ -885,17 +880,13 @@ test('theme action swaps 夜间 and 日间 on click, language change and stored 
   assert.match(i18n,/themeLight: '日间'/);
 });
 
+test('filename is editable only via the workspace menu', () => {
+  assert.doesNotMatch(html,/filenameInput|id="filename"/);
+  assert.match(html,/id="file-actions" hidden[^]*?id="rename-file"[^]*?id="delete-file"/);
+  assert.match(html,/id="name-stem"[^>]*><\/span><span id="name-extension"/);
 
-test('filename is editable before preview time and commits on Enter or blur', () => {
-  const heading=html.match(/<div class="preview-title-group">([\s\S]*?)<\/div>\s*<\/div>\s*<div class="preview-content"/);
-  assert.ok(heading);
-  assert.match(heading[1],/id="filename"/);
-  assert.doesNotMatch(heading[1],/id="word-count"/);
-  assert.doesNotMatch(heading[1],/readonly|aria-readonly/);
-  assert.match(html,/filenameInput\.addEventListener\('keydown'/);
-  assert.match(html,/filenameInput\.addEventListener\('blur', commitFilenameChange\)/);
   assert.match(html,/committedFilename = normalizeMarkdownFilename\(localStorage\.getItem\(FILENAME_KEY\)/);
-  assert.match(html,/function loadFile\(file, handle = null\)[\s\S]*?filenameInput\.value = displayMarkdownFilename\(name\);/);
+
 });
 
 test('link editing uses a standard modal and captures the selected text before focusing URL', () => {
@@ -942,7 +933,6 @@ test('link editing uses a standard modal and captures the selected text before f
   }
 });
 
-
 test('main inline JavaScript and translations parse without new runtime dependencies', () => {
   const first=html.indexOf('  <script>');
   const last=html.lastIndexOf('  </script>');
@@ -981,11 +971,11 @@ test('footer language button is text-only and reflects the selected language', (
   ctx.currentLang='ja';ctx.update();assert.equal(node.textContent,'日本語');
 });
 
+test('rename and create actions are localized in every language', () => {
+  for(const key of ['renameFile','newDocument','createFile']) {
+    assert.equal(i18n.split(key+':').length-1,10);
+  }
 
-test('filename has high contrast in both light and dark themes', () => {
-  assert.match(html,/\.preview-title-group #filename \{\s*color: #000;/);
-  assert.match(html,/\[data-theme="dark"\] \.preview-title-group #filename \{ color: var\(--text\); \}/);
-  assert.match(html,/\.preview-title-group \.filename-slot \{ display: flex; flex: 0 1 auto; min-width: 0; \}/);
 });
 
 test('footer reading button is icon-only, accessible, and enters reading mode', () => {
@@ -1028,24 +1018,10 @@ test('floating outline offers a separate theme button beside Exit, without dragg
   assert.equal(ctx.readingDrag,null);
 });
 
-test('editable filename and count are centered, with flexible filename width', () => {
+test('file menu is centered and its actions follow theme colors', () => {
   assert.match(html,/\.preview-title-group \{[^}]*display: inline-flex;[^}]*justify-content: center; gap: 10px; min-width: 0;/);
-  assert.match(html,/\.preview-title-group \.filename-slot \{[^}]*flex: 0 1 auto; min-width: 0;/);
-  assert.match(html,/\.preview-title-group #filename \{[^}]*font-family: inherit; font-size: 11px;/);
-  assert.match(html,/font-weight: 700; text-align: right; text-overflow: ellipsis;/);
-  assert.doesNotMatch(html,/right: calc\(100% \+ 10px\)/);
-  assert.match(html,/\.filename-slot input\[type="text"\] \{[^}]*padding: 0;[^}]*border: none;/);
-  const fn=html.match(/function updateFilenameWidth\(\) \{[\s\S]*?\n    \}/);
-  assert.ok(fn);
-  const slot={style:{}},input={value:'A.md',parentElement:slot};
-  const ctx={filenameInput:input,document:{createElement(type){
-      assert.equal(type,'canvas');return {getContext(){return {font:'',measureText(value){return {width:value.length*7.5};}}}};
-    }},getComputedStyle(){return {font:'600 12px sans-serif'};}};
-  vm.runInNewContext(fn[0]+'\nthis.measureFilename=updateFilenameWidth;',ctx);
-  ctx.measureFilename();assert.equal(slot.style.width,'31px');
-  input.value='LongerName.md';ctx.measureFilename();assert.equal(slot.style.width,'99px');
-  assert.match(html,/function applyLanguage\(\) \{[\s\S]*?updateFilenameWidth\(\)/);
-  assert.match(html,/committedFilename = name;\s*filenameInput\.value = displayMarkdownFilename\(name\)/);
+  assert.match(html,/#[a-z-]+, #name-dialog \{ background:var\(--bg\); color:var\(--text\)/);
+
 });
 
 test('read-only folded status appears only for embedded Base64 images', () => {
@@ -1134,7 +1110,6 @@ test('clicking inline Language must not be closed by the inactive More menu', ()
   assert.equal(state.langOpen,false);
 });
 
-
 test('editor collapse hides scrollable textarea exactly as outline collapse hides its list', () => {
   assert.match(html,/\.outline-pane\.collapsed \.outline-list \{ display: none; \}/);
   assert.match(html,/\.editor-pane\.collapsed \.editor-textarea-wrap \{ display: none; \}/);
@@ -1154,17 +1129,16 @@ test('editor collapse hides scrollable textarea exactly as outline collapse hide
   assert.doesNotMatch(html,/\.editor-pane #editor \{ display: none; \}/);
 });
 
-
-test('preview header contains only the editable filename, with count in footer', () => {
+test('preview header contains the file selector, with count in footer', () => {
   const header=html.match(/<div class="preview-title-group">([\s\S]*?)<\/div>\s*<\/div>\s*<div class="preview-content"/);
   assert.ok(header);
-  assert.match(header[1],/id="filename"/);
+  assert.match(header[1],/id="folder-toggle"/);
   assert.doesNotMatch(header[1],/id="word-count"|document-time|previewPaneTitle|实时预览|readonly/);
   const editorHeader=html.match(/<div class="editor-heading">([\s\S]*?)<\/div>/);
-  assert.ok(editorHeader);assert.doesNotMatch(editorHeader[1],/id="filename"/);
-  assert.equal((html.match(/id="filename"/g)||[]).length,1);
+  assert.ok(editorHeader);assert.match(editorHeader[1],/data-i18n="editorPaneTitle"/);
+  assert.doesNotMatch(html,/id="filename"|commitFilenameChange/);
   assert.equal((html.match(/id="word-count"/g)||[]).length,1);
-  assert.match(html,/committedFilename = name;\s*filenameInput\.value = displayMarkdownFilename\(name\)/);
+  assert.match(html,/committedFilename = name;\s*currentMarkdownFileHandle = handle/);
 });
 
 test('preview bottom-edge progress reaches 100% at the document bottom', () => {
@@ -1204,80 +1178,18 @@ test('right-top code label follows fenced language and is empty without one', ()
   assert.equal(noLanguage.parentElement.dataset.language,undefined);
   // Existing fenced-code insertion and other formatting buttons are unchanged.
   assert.match(html,/onclick="insertCode\(\)"[^>]*data-i18n-title="codeBlock"/);
-  assert.match(html,/function updatePreview\(\) \{[\s\S]*?preview\.innerHTML =/);
+  assert.match(html,/function updatePreview\(\) \{[\s\S]*?patchPreview\(html\)/);
 });
 
-test('centered filename and word count remain inside both rendered-text edges', () => {
-  const fn=html.match(/function updateFilenameLimit\(\) \{[\s\S]*?\n    \}/);
-  assert.ok(fn);
-  const group={style:{}},slot={parentElement:group};
-  const markdown={getBoundingClientRect(){return {left:100,right:700};}};
-  const header={getBoundingClientRect(){return {left:100,right:700};}};
-  const ctx={
-    filenameInput:{parentElement:slot,closest(){return header;}},
-    preview:{querySelector(){return markdown;}},
-    getComputedStyle(){return {paddingLeft:'40px',paddingRight:'40px'};}
-  };
-  vm.runInNewContext(fn[0]+'\nthis.limit=updateFilenameLimit;',ctx);
-  ctx.limit();assert.equal(group.style.maxWidth,'520px');
-  header.getBoundingClientRect=()=>({left:70,right:670});
-  ctx.limit();assert.equal(group.style.maxWidth,'460px');
-  header.getBoundingClientRect=()=>({left:-200,right:200});
-  ctx.limit();assert.equal(group.style.maxWidth,'0px');
-  assert.match(html,/window\.addEventListener\('resize', updateFilenameLimit\)/);
-  assert.match(html,/function applySplit\(\) \{[\s\S]*?updateFilenameLimit\(\);/);
+test('collapsed and expanded editor headings use the localized Edit label', () => {
+  const pane=html.split('<div class="pane editor-pane">')[1].split('editor-textarea-wrap')[0];
+  assert.match(pane,/editorPaneTitle">编辑[^]*?editor-collapse-btn[^]*?editorPaneTitle">编辑/);
+  assert.doesNotMatch(pane,/input|filename/);
 });
 
-test('Enter/blur rename changes metadata without download and preserves the source handle for sibling save',()=>{
-  const fn=html.match(/function commitFilenameChange\(\) \{[^]*?\n    \}/);
-  const normalize=html.match(/function normalizeMarkdownFilename\([^]*?\n    \}/);
-  const display=html.match(/function displayMarkdownFilename\([^]*?\n    \}/);
-  assert.ok(fn&&normalize&&display);
-  const oldHandle={name:'original.md'};
-  const ctx={
-    filenameInput:{value:'original'},committedFilename:'original.md',
-    currentMarkdownFileHandle:oldHandle,FILENAME_KEY:'filename',
-    localStorage:{written:[],setItem(k,v){this.written.push([k,v]);}},
-    updateFilenameWidth(){ctx.widthUpdates++;},
-    syncDocumentTitle(){ctx.titles++;},
-    autoSave(){ctx.saves++;},
-    widthUpdates:0,titles:0,saves:0
-  };
-  vm.runInNewContext(normalize[0]+'\n'+display[0]+'\n'+fn[0]+
-    '\nthis.commit=commitFilenameChange;this.display=displayMarkdownFilename;',ctx);
-  ctx.commit();
-  assert.equal(ctx.currentMarkdownFileHandle,oldHandle);
-  ctx.filenameInput.value='new-name';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'new-name');
-  assert.equal(ctx.committedFilename,'new-name.md');
-  assert.equal(ctx.currentMarkdownFileHandle,oldHandle);
-  assert.deepEqual(ctx.localStorage.written,[['filename','new-name.md']]);
-  ctx.commit();assert.equal(ctx.titles,1);
-  ctx.filenameInput.value='another.markdown';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'another');
-  assert.equal(ctx.committedFilename,'another.markdown');
-  ctx.filenameInput.value='';ctx.commit();
-  assert.equal(ctx.filenameInput.value,'another');
-  const reg=html.match(/filenameInput\.addEventListener\('keydown', event => \{[^]*?\n    \}\);/);
-  assert.ok(reg);
-  const events={};
-  ctx.filenameInput.addEventListener=(k,fn)=>{events[k]=fn;};
-  ctx.filenameInput.blur=()=>{events.blur?.();};
-  vm.runInNewContext(reg[0],{
-    filenameInput:ctx.filenameInput,commitFilenameChange:()=>ctx.commit(),
-    updateFilenameWidth:()=>ctx.updateFilenameWidth(),
-    displayMarkdownFilename:ctx.display,
-    get committedFilename(){return ctx.committedFilename;}
-  });
-  events.blur=()=>ctx.commit();
-  ctx.filenameInput.value='third.md';
-  events.keydown({key:'Enter',preventDefault(){}});
-  assert.equal(ctx.filenameInput.value,'third');
-  assert.equal(ctx.committedFilename,'third.md');
-  ctx.filenameInput.value='temporary.md';
-  events.keydown({key:'Escape',preventDefault(){}});
-  assert.equal(ctx.filenameInput.value,'third');
-  assert.equal(ctx.committedFilename,'third.md');
+test('exports still use the current document after moving rename to the menu',()=>{
+  assert.equal((html.match(/let name = committedFilename;/g)||[]).length,3);
+
   assert.match(html,/function exportFile\(\) \{\s*const blob = new Blob\(\[getMarkdown\(\)\]/);
   assert.match(html,/a\.download = name;/);
 });
@@ -1405,7 +1317,6 @@ test('outline targets map through actual folded placeholders, including IDs cros
   assert.equal(ctx.position(rawStart),rawStart);
 });
 
-
 test('editor Ctrl/Cmd+S saves directly; Shift+S and unrelated shortcuts remain untouched', () => {
   const reg=html.match(/\/\/ Listen at document level[^]*?document\.addEventListener\('keydown', e => \{[^]*?\n    \}\);/);
   assert.ok(reg);
@@ -1444,8 +1355,6 @@ test('editor Ctrl/Cmd+S saves directly; Shift+S and unrelated shortcuts remain u
   assert.match(html,/function persistBrowserBackup\(\) \{[^]*?localStorage\.setItem\(STORAGE_KEY, snapshot\.markdown\)/);
 });
 
-
-
 test('removed webpage conversion is absent from markup and runtime', () => {
   for (const dead of ['web-to-md-action', 'url-modal', 'openUrlModal',
     'fetchUrl()', 'convertAndInsert()', 'htmlToMarkdown(', 'web-to-md-proxy.py']) {
@@ -1457,7 +1366,6 @@ test('removed webpage conversion is absent from markup and runtime', () => {
   assert.equal(existsSync('README.zh.md'), false);
   assert.doesNotMatch(readFileSync('README.md', 'utf8'), /web-to-md-proxy[.]py|pip install requests|8765|anti-bot bypass|Local proxy|启动代理/);
 });
-
 
 test('standalone builder keeps file-origin image previews on Data URLs', () => {
   const builder = readFileSync('scripts/build-standalone.mjs', 'utf8');
@@ -1474,8 +1382,8 @@ test('standalone full build accepts LF and CRLF with flexible function spacing',
     const source = html.replace(/function createImageBlobUrl\(dataUrl\) \{/, 'function  createImageBlobUrl ( dataUrl ) {').replace(/\r?\n/g, newline);
     let output;
     const fakeRead = (path, encoding) => {
-      if (path === 'markdown-editor.html') return source;
-      if (path === 'i18n.js') return i18n;
+      if (path === 'assets/index.html') return source;
+      if (path === 'assets/i18n.js') return i18n;
       return encoding ? '/* fixture */' : Buffer.from('fixture');
     };
     const context = vm.createContext({

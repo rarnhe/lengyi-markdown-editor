@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html=readFileSync('markdown-editor.html','utf8');
+const html=readFileSync('assets/index.html','utf8');
 const folding=html.match(/\/\/ Base64 folding BEGIN([\s\S]*?)\/\/ Base64 folding END/);
 const history=html.match(/    function pushHistory\(\) \{[\s\S]*?    function formatBold\(\) \{/);
 const keydown=html.match(/    function handleEditorKeydown\(e\) \{[\s\S]*?\n    \}/);

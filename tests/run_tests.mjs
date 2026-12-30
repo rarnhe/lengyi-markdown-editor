@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const html = readFileSync('markdown-editor.html', 'utf8');
+const html = readFileSync('assets/index.html', 'utf8');
 const blocks = [...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
 const tmp = mkdtempSync(join(tmpdir(), 'md-editor-js-'));
 const checks = [];
@@ -15,7 +15,9 @@ function check(name, args) {
   process.stdout.write('\n=== ' + name + ' ===\n' + (result.stdout || '') + (result.stderr || ''));
 }
 try {
-  check('i18n.js syntax', ['--check', 'i18n.js']);
+  check('i18n.js syntax', ['--check', 'assets/i18n.js']);
+  check('Workspace syntax', ['--check', 'assets/workspace.js']);
+  check('HTML default directory and creation permissions', ['--test', 'tests/test_default_folder.mjs']);
   if (!blocks.length) {
     checks.push({ name: 'Inline JavaScript syntax', command: 'node --check <inline-script>', ok: false, output: 'No inline script found' });
   } else {

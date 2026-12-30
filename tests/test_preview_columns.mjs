@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import vm from 'node:vm';
 
-const html = readFileSync('markdown-editor.html','utf8');
+const html = readFileSync('assets/index.html','utf8');
 const code = html.split('// Preview table selection BEGIN')[1].split('// Preview table selection END')[0];
 const pasteCode = html.split('// Table paste BEGIN')[1].split('// Table paste END')[0];
 const css = html.split('<style>')[1].split('</style>')[0];
